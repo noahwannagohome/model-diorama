@@ -1,0 +1,134 @@
+{
+  "id": "lstm-lm",
+  "name": "LSTM",
+  "family": "순환 신경망",
+  "group": "순환 신경망",
+  "org": "뮌헨 공과대학교 (LSTM 셀)",
+  "year": 1997,
+  "params": "약 20M",
+  "summary": "트랜스포머 이전에 글과 소리 같은 순서 데이터를 다루던 표준 구조입니다. 토큰을 하나씩 읽으며 기억을 갱신하고, 같은 가중치를 매 토큰마다 다시 씁니다. LSTM 셀은 1997년에 나왔고, 여기 그린 구성(2층, 은닉 650, 어휘 1만)은 2014년의 언어 모델 실험에서 쓰인 중간 크기입니다.",
+  "graph": [
+    {
+      "id": "tok",
+      "type": "tokenizer",
+      "label": "단어 단위로 나누기",
+      "vocab": 10000
+    },
+    {
+      "id": "emb",
+      "type": "embedding",
+      "label": "단어 임베딩",
+      "vocab": 10000,
+      "dim": 650
+    },
+    {
+      "id": "time",
+      "type": "loop",
+      "count": 4,
+      "recurrent": true,
+      "label": "시간 순환",
+      "body": [
+        {
+          "id": "lstm1",
+          "type": "lstm",
+          "label": "LSTM 1층",
+          "input": 650,
+          "hidden": 650
+        },
+        {
+          "id": "lstm2",
+          "type": "lstm",
+          "label": "LSTM 2층",
+          "input": 650,
+          "hidden": 650
+        }
+      ]
+    },
+    {
+      "id": "out",
+      "type": "unembed",
+      "label": "출력 투영",
+      "dim": 650,
+      "vocab": 10000
+    },
+    {
+      "id": "softmax",
+      "type": "softmax"
+    }
+  ],
+  "examples": [
+    {
+      "id": "next",
+      "title": "다음 단어 맞히기",
+      "input": {
+        "kind": "text",
+        "text": "the cat sat on",
+        "units": [
+          "the",
+          " cat",
+          " sat",
+          " on"
+        ]
+      },
+      "output": {
+        "kind": "generate",
+        "readout": "last",
+        "steps": [
+          {
+            "pick": " the",
+            "candidates": [
+              [
+                " the",
+                0.52
+              ],
+              [
+                " a",
+                0.21
+              ],
+              [
+                " his",
+                0.06
+              ],
+              [
+                " my",
+                0.04
+              ],
+              [
+                " top",
+                0.02
+              ]
+            ]
+          },
+          {
+            "pick": " mat",
+            "candidates": [
+              [
+                " mat",
+                0.18
+              ],
+              [
+                " floor",
+                0.15
+              ],
+              [
+                " bed",
+                0.11
+              ],
+              [
+                " table",
+                0.09
+              ],
+              [
+                " sofa",
+                0.07
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "time": "토큰을 한 번에 다 보지 않습니다. 하나를 읽고 기억을 고친 뒤, 아래 화살표를 따라 돌아가 다음 토큰을 읽습니다. 매번 같은 가중치를 씁니다."
+      }
+    }
+  ]
+}

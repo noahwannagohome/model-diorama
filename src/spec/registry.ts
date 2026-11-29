@@ -13,6 +13,7 @@ export const SYSTEMS: SystemDef[] = [
   { key: 'attention', label: '어텐션', color: '#f5a34a' },
   { key: 'ff', label: '피드포워드', color: '#5aaeee' },
   { key: 'conv', label: '합성곱·풀링', color: '#2fbfae' },
+  { key: 'rnn', label: '순환 셀', color: '#f08a7a' },
   { key: 'norm', label: '정규화', color: '#ecd35a' },
   { key: 'proj', label: '선형 투영', color: '#a58df0' },
   { key: 'op', label: '연산·연결', color: '#b4bfcd' },
@@ -174,6 +175,44 @@ export const LAYER_TYPES: Record<string, LayerType> = {
     thick: 0.8,
     desc: '각자 다른 것을 배운 피드포워드 망들입니다.',
     flow: '고른 전문가들이 표현을 가공합니다.',
+  },
+  lstm: {
+    label: 'LSTM',
+    system: 'rnn',
+    thick: 1.0,
+    desc: '토큰을 하나씩 읽으며, 지금까지의 내용을 은닉 상태와 셀 상태 두 벡터에 담아 다음으로 넘깁니다. 게이트 네 개가 무엇을 잊고, 새로 쓰고, 내보낼지 정합니다.',
+    flow: '토큰 하나를 읽고 기억(은닉·셀 상태)을 갱신합니다.',
+    detail: (n) => {
+      const h = num(n.hidden);
+      const x = num(n.input);
+      return [
+        { id: 'w', type: 'linear', label: '게이트 계산', desc: '지금 입력과 이전 은닉 상태를 이어 붙여, 게이트 네 개의 값을 한 번에 계산합니다.', ...(h && x ? { in: x + h, out: 4 * h } : {}) },
+        { id: 'gates', type: 'gates', label: '게이트 ×4', count: 4, desc: '망각(무엇을 잊을지), 입력(무엇을 새로 쓸지), 후보(쓸 내용), 출력(무엇을 내보낼지) 네 가지입니다.' },
+        { id: 'cell', type: 'cellupdate', label: '셀 상태 갱신', desc: '새 셀 상태 = 망각 × 이전 셀 상태 + 입력 × 후보. 곱하고 더하기만 하므로 오래된 정보가 멀리까지 전해집니다.' },
+        { id: 'out', type: 'activation', label: '은닉 상태 내보내기', activation: 'tanh', desc: '은닉 상태 = 출력 × tanh(셀 상태)' },
+      ];
+    },
+  },
+  gru: {
+    label: 'GRU',
+    system: 'rnn',
+    thick: 1.0,
+    desc: 'LSTM을 단순하게 만든 순환 셀입니다. 은닉 상태 하나만 넘기고, 게이트 두 개(갱신, 초기화)로 무엇을 유지하고 바꿀지 정합니다.',
+    flow: '토큰 하나를 읽고 은닉 상태를 갱신합니다.',
+  },
+  gates: {
+    label: '게이트',
+    system: 'rnn',
+    thick: 0.7,
+    desc: '0에서 1 사이의 값으로 정보를 얼마나 통과시킬지 정하는 문입니다.',
+    flow: '게이트가 통과시킬 양을 정합니다.',
+  },
+  cellupdate: {
+    label: '상태 갱신',
+    system: 'op',
+    thick: 0.4,
+    desc: '게이트의 값에 따라 기억을 고칩니다.',
+    flow: '기억을 고칩니다.',
   },
   crossattention: {
     label: '크로스 어텐션',
@@ -354,6 +393,11 @@ export const ATTR_LABELS: Record<string, string> = {
   count: '개수',
   dModel: '차원',
   kvHeads: 'K·V 헤드 수',
+  input: '입력 크기',
+  directions: '방향 수',
+  window: '창 크기',
+  depthwise: '채널별로 따로',
+  expand: '확장 배율',
   bias: '편향',
   experts: '전문가 수',
   active: '토큰당 사용',
@@ -363,7 +407,7 @@ export const ATTR_LABELS: Record<string, string> = {
   layers: '층 수',
 };
 
-const STRUCT_KEYS = new Set(['id', 'type', 'label', 'desc', 'body', 'detail', 'unit', 'footprint', 'thickness', 'params']);
+const STRUCT_KEYS = new Set(['id', 'type', 'label', 'desc', 'body', 'detail', 'unit', 'footprint', 'thickness', 'params', 'recurrent']);
 
 export function attrsOf(spec: NodeSpec): [string, string][] {
   const rows: [string, string][] = [];
@@ -392,6 +436,12 @@ export function ownParams(spec: NodeSpec): number | undefined {
       return g('dim') ? 4 * g('dim')! * g('dim')! + 4 * g('dim')! : undefined;
     case 'mlp':
       return g('dim') && g('hidden') ? 2 * g('dim')! * g('hidden')! + g('dim')! + g('hidden')! : undefined;
+    case 'lstm':
+    case 'gru': {
+      // 게이트 수 × (입력 + 은닉 + 편향) × 은닉, 양방향이면 두 배
+      const gatesN = spec.type === 'lstm' ? 4 : 3;
+      return g('input') && g('hidden') ? gatesN * (g('input')! + g('hidden')! + 1) * g('hidden')! * (g('directions') ?? 1) : undefined;
+    }
     case 'norm':
       return g('dim') ? 2 * g('dim')! : g('channels') ? 2 * g('channels')! : undefined;
     case 'linear':
@@ -407,6 +457,8 @@ export function ownParams(spec: NodeSpec): number | undefined {
     }
     case 'tokenizer':
     case 'concat':
+    case 'gates':
+    case 'cellupdate':
     case 'similarity':
     case 'flatten':
     case 'sample':
@@ -431,7 +483,7 @@ export function formatParams(n: number): string {
 
 /** 학습되는 가중치가 있는 종류. 화면에서 앞면을 행렬로 그린다. */
 const WEIGHTED = new Set([
-  'embedding', 'positional', 'patchify', 'attention', 'heads', 'mlp', 'moe', 'experts', 'router',
+  'embedding', 'positional', 'patchify', 'attention', 'heads', 'mlp', 'moe', 'experts', 'router', 'lstm', 'gru',
   'norm', 'conv', 'deconv', 'crossattention', 'linear', 'unembed', 'block', 'group',
 ]);
 export const hasWeights = (type: string) => WEIGHTED.has(type);
@@ -465,6 +517,9 @@ export function dimsOf(spec: NodeSpec): string {
       return [n(spec.heads) ? `헤드 ${n(spec.heads)}` : '', d ? `${d} × ${d}` : ''].filter(Boolean).join(' · ');
     case 'patchify':
       return n(spec.patch) && n(spec.cout) ? `${n(spec.patch)}×${n(spec.patch)} → ${n(spec.cout)}` : '';
+    case 'lstm':
+    case 'gru':
+      return n(spec.input) && n(spec.hidden) ? `${n(spec.input)} + ${n(spec.hidden)} → ${n(spec.hidden)}` : '';
     case 'norm':
       return d ?? n(spec.channels) ?? '';
     default:
@@ -494,6 +549,10 @@ export const OPS: Record<string, string> = {
   add: 'x = x + (방금 계산한 값)',
   dropout: '추론 때는 그대로 통과',
   flatten: '격자 → 한 줄',
+  lstm: 'c = f·c + i·g,   h = o·tanh(c)',
+  gru: 'h = (1 − z)·h + z·h̃',
+  gates: '게이트 = sigmoid(W · [x, h])',
+  cellupdate: 'c = f·c + i·g',
   crossattention: 'x = softmax(Q·K′ᵀ / √d) · V′   K′, V′는 다른 줄기의 것',
   concat: 'y = [a, b, c, …]',
   similarity: '닮은 정도 = a·b ÷ (|a| |b|)',

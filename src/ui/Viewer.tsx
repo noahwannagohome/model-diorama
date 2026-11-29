@@ -441,7 +441,7 @@ function FlowBar({ view, model, layer }: { view: ModelView; model: ModelSpec; la
       flow.render(tRef.current);
       const s = flow.stateAt(tRef.current);
       setState((p) =>
-        p && p.pass === s.pass && p.stage === s.stage && p.phase === s.phase && p.revealed === s.revealed && p.tick === s.tick ? p : s,
+        p && p.pass === s.pass && p.stage === s.stage && p.phase === s.phase && p.revealed === s.revealed && p.tick === s.tick && p.reading === s.reading ? p : s,
       );
       if (scrubRef.current && document.activeElement !== scrubRef.current)
         scrubRef.current.value = String(Math.round((tRef.current / flow.total) * 1000));
@@ -575,6 +575,7 @@ function FlowBar({ view, model, layer }: { view: ModelView; model: ModelSpec; la
                 <b>
                   {isGen && steps.length > 1 ? `${state.pass + 1}번째 통과 · ` : ''}
                   {stage.label}
+                  {state.reading >= 0 ? ` · ${state.reading + 1}번째 토큰을 읽는 중` : ''}
                 </b>
                 {stageCaption(stage, ex)}
                 {formula && <code className="formula">{formula}</code>}

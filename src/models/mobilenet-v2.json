@@ -1,0 +1,451 @@
+{
+  "id": "mobilenet-v2",
+  "name": "MobileNetV2",
+  "family": "합성곱 신경망 (경량)",
+  "group": "CNN",
+  "org": "Google",
+  "year": 2018,
+  "params": "약 3.4M",
+  "summary": "휴대폰에서 돌리려고 만든 가벼운 합성곱 신경망입니다. 보통의 합성곱을 '채널별 3×3'과 '1×1' 둘로 쪼개 계산량을 크게 줄였고, ResNet과 반대로 블록 안쪽을 넓게 만든 구조를 씁니다.",
+  "graph": [
+    {
+      "id": "conv1",
+      "type": "conv",
+      "label": "3×3 합성곱",
+      "kernel": 3,
+      "stride": 2,
+      "cin": 3,
+      "cout": 32,
+      "resolution": "224 → 112"
+    },
+    {
+      "id": "a0",
+      "type": "activation",
+      "activation": "ReLU6"
+    },
+    {
+      "id": "s1",
+      "type": "repeat",
+      "count": 1,
+      "label": "16채널 · 112×112",
+      "unit": "역병목 블록",
+      "footprint": 0.86,
+      "thickness": 1.0,
+      "desc": "좁게 들어와 넓혔다가 다시 좁히는 '뒤집힌 병목' 구조입니다. 각 단계의 첫 블록은 해상도나 채널이 바뀌어 건너뛰기 연결이 없습니다.",
+      "body": [
+        {
+          "id": "res",
+          "type": "residual",
+          "body": [
+            {
+              "id": "dw",
+              "type": "conv",
+              "label": "3×3 깊이별 합성곱",
+              "kernel": 3,
+              "depthwise": true,
+              "desc": "채널마다 필터 하나씩을 따로 적용합니다. 채널끼리 섞지 않아 계산이 매우 가볍습니다."
+            },
+            {
+              "id": "a2",
+              "type": "activation",
+              "activation": "ReLU6"
+            },
+            {
+              "id": "project",
+              "type": "conv",
+              "label": "1×1 축소",
+              "kernel": 1,
+              "desc": "채널을 다시 줄입니다. 여기에는 활성 함수를 쓰지 않습니다."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "type": "repeat",
+      "count": 2,
+      "label": "24채널 · 56×56",
+      "unit": "역병목 블록",
+      "footprint": 0.72,
+      "thickness": 1.05,
+      "desc": "좁게 들어와 넓혔다가 다시 좁히는 '뒤집힌 병목' 구조입니다. 각 단계의 첫 블록은 해상도나 채널이 바뀌어 건너뛰기 연결이 없습니다.",
+      "body": [
+        {
+          "id": "res",
+          "type": "residual",
+          "body": [
+            {
+              "id": "expand",
+              "type": "conv",
+              "label": "1×1 확장",
+              "kernel": 1,
+              "expand": 6,
+              "desc": "채널 수를 6배로 늘립니다."
+            },
+            {
+              "id": "a1",
+              "type": "activation",
+              "activation": "ReLU6"
+            },
+            {
+              "id": "dw",
+              "type": "conv",
+              "label": "3×3 깊이별 합성곱",
+              "kernel": 3,
+              "depthwise": true,
+              "desc": "채널마다 필터 하나씩을 따로 적용합니다. 채널끼리 섞지 않아 계산이 매우 가볍습니다."
+            },
+            {
+              "id": "a2",
+              "type": "activation",
+              "activation": "ReLU6"
+            },
+            {
+              "id": "project",
+              "type": "conv",
+              "label": "1×1 축소",
+              "kernel": 1,
+              "desc": "채널을 다시 줄입니다. 여기에는 활성 함수를 쓰지 않습니다."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "type": "repeat",
+      "count": 3,
+      "label": "32채널 · 28×28",
+      "unit": "역병목 블록",
+      "footprint": 0.6,
+      "thickness": 1.1,
+      "desc": "좁게 들어와 넓혔다가 다시 좁히는 '뒤집힌 병목' 구조입니다. 각 단계의 첫 블록은 해상도나 채널이 바뀌어 건너뛰기 연결이 없습니다.",
+      "body": [
+        {
+          "id": "res",
+          "type": "residual",
+          "body": [
+            {
+              "id": "expand",
+              "type": "conv",
+              "label": "1×1 확장",
+              "kernel": 1,
+              "expand": 6,
+              "desc": "채널 수를 6배로 늘립니다."
+            },
+            {
+              "id": "a1",
+              "type": "activation",
+              "activation": "ReLU6"
+            },
+            {
+              "id": "dw",
+              "type": "conv",
+              "label": "3×3 깊이별 합성곱",
+              "kernel": 3,
+              "depthwise": true,
+              "desc": "채널마다 필터 하나씩을 따로 적용합니다. 채널끼리 섞지 않아 계산이 매우 가볍습니다."
+            },
+            {
+              "id": "a2",
+              "type": "activation",
+              "activation": "ReLU6"
+            },
+            {
+              "id": "project",
+              "type": "conv",
+              "label": "1×1 축소",
+              "kernel": 1,
+              "desc": "채널을 다시 줄입니다. 여기에는 활성 함수를 쓰지 않습니다."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "type": "repeat",
+      "count": 4,
+      "label": "64채널 · 14×14",
+      "unit": "역병목 블록",
+      "footprint": 0.48,
+      "thickness": 1.2,
+      "desc": "좁게 들어와 넓혔다가 다시 좁히는 '뒤집힌 병목' 구조입니다. 각 단계의 첫 블록은 해상도나 채널이 바뀌어 건너뛰기 연결이 없습니다.",
+      "body": [
+        {
+          "id": "res",
+          "type": "residual",
+          "body": [
+            {
+              "id": "expand",
+              "type": "conv",
+              "label": "1×1 확장",
+              "kernel": 1,
+              "expand": 6,
+              "desc": "채널 수를 6배로 늘립니다."
+            },
+            {
+              "id": "a1",
+              "type": "activation",
+              "activation": "ReLU6"
+            },
+            {
+              "id": "dw",
+              "type": "conv",
+              "label": "3×3 깊이별 합성곱",
+              "kernel": 3,
+              "depthwise": true,
+              "desc": "채널마다 필터 하나씩을 따로 적용합니다. 채널끼리 섞지 않아 계산이 매우 가볍습니다."
+            },
+            {
+              "id": "a2",
+              "type": "activation",
+              "activation": "ReLU6"
+            },
+            {
+              "id": "project",
+              "type": "conv",
+              "label": "1×1 축소",
+              "kernel": 1,
+              "desc": "채널을 다시 줄입니다. 여기에는 활성 함수를 쓰지 않습니다."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "type": "repeat",
+      "count": 3,
+      "label": "96채널 · 14×14",
+      "unit": "역병목 블록",
+      "footprint": 0.48,
+      "thickness": 1.3,
+      "desc": "좁게 들어와 넓혔다가 다시 좁히는 '뒤집힌 병목' 구조입니다. 각 단계의 첫 블록은 해상도나 채널이 바뀌어 건너뛰기 연결이 없습니다.",
+      "body": [
+        {
+          "id": "res",
+          "type": "residual",
+          "body": [
+            {
+              "id": "expand",
+              "type": "conv",
+              "label": "1×1 확장",
+              "kernel": 1,
+              "expand": 6,
+              "desc": "채널 수를 6배로 늘립니다."
+            },
+            {
+              "id": "a1",
+              "type": "activation",
+              "activation": "ReLU6"
+            },
+            {
+              "id": "dw",
+              "type": "conv",
+              "label": "3×3 깊이별 합성곱",
+              "kernel": 3,
+              "depthwise": true,
+              "desc": "채널마다 필터 하나씩을 따로 적용합니다. 채널끼리 섞지 않아 계산이 매우 가볍습니다."
+            },
+            {
+              "id": "a2",
+              "type": "activation",
+              "activation": "ReLU6"
+            },
+            {
+              "id": "project",
+              "type": "conv",
+              "label": "1×1 축소",
+              "kernel": 1,
+              "desc": "채널을 다시 줄입니다. 여기에는 활성 함수를 쓰지 않습니다."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "type": "repeat",
+      "count": 3,
+      "label": "160채널 · 7×7",
+      "unit": "역병목 블록",
+      "footprint": 0.38,
+      "thickness": 1.4,
+      "desc": "좁게 들어와 넓혔다가 다시 좁히는 '뒤집힌 병목' 구조입니다. 각 단계의 첫 블록은 해상도나 채널이 바뀌어 건너뛰기 연결이 없습니다.",
+      "body": [
+        {
+          "id": "res",
+          "type": "residual",
+          "body": [
+            {
+              "id": "expand",
+              "type": "conv",
+              "label": "1×1 확장",
+              "kernel": 1,
+              "expand": 6,
+              "desc": "채널 수를 6배로 늘립니다."
+            },
+            {
+              "id": "a1",
+              "type": "activation",
+              "activation": "ReLU6"
+            },
+            {
+              "id": "dw",
+              "type": "conv",
+              "label": "3×3 깊이별 합성곱",
+              "kernel": 3,
+              "depthwise": true,
+              "desc": "채널마다 필터 하나씩을 따로 적용합니다. 채널끼리 섞지 않아 계산이 매우 가볍습니다."
+            },
+            {
+              "id": "a2",
+              "type": "activation",
+              "activation": "ReLU6"
+            },
+            {
+              "id": "project",
+              "type": "conv",
+              "label": "1×1 축소",
+              "kernel": 1,
+              "desc": "채널을 다시 줄입니다. 여기에는 활성 함수를 쓰지 않습니다."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s7",
+      "type": "repeat",
+      "count": 1,
+      "label": "320채널 · 7×7",
+      "unit": "역병목 블록",
+      "footprint": 0.38,
+      "thickness": 1.5,
+      "desc": "좁게 들어와 넓혔다가 다시 좁히는 '뒤집힌 병목' 구조입니다. 각 단계의 첫 블록은 해상도나 채널이 바뀌어 건너뛰기 연결이 없습니다.",
+      "body": [
+        {
+          "id": "res",
+          "type": "residual",
+          "body": [
+            {
+              "id": "expand",
+              "type": "conv",
+              "label": "1×1 확장",
+              "kernel": 1,
+              "expand": 6,
+              "desc": "채널 수를 6배로 늘립니다."
+            },
+            {
+              "id": "a1",
+              "type": "activation",
+              "activation": "ReLU6"
+            },
+            {
+              "id": "dw",
+              "type": "conv",
+              "label": "3×3 깊이별 합성곱",
+              "kernel": 3,
+              "depthwise": true,
+              "desc": "채널마다 필터 하나씩을 따로 적용합니다. 채널끼리 섞지 않아 계산이 매우 가볍습니다."
+            },
+            {
+              "id": "a2",
+              "type": "activation",
+              "activation": "ReLU6"
+            },
+            {
+              "id": "project",
+              "type": "conv",
+              "label": "1×1 축소",
+              "kernel": 1,
+              "desc": "채널을 다시 줄입니다. 여기에는 활성 함수를 쓰지 않습니다."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "conv2",
+      "type": "conv",
+      "label": "1×1 합성곱",
+      "kernel": 1,
+      "cin": 320,
+      "cout": 1280,
+      "footprint": 0.38,
+      "thickness": 1.5
+    },
+    {
+      "id": "a9",
+      "type": "activation",
+      "activation": "ReLU6",
+      "footprint": 0.38
+    },
+    {
+      "id": "pool",
+      "type": "pool",
+      "label": "전역 평균 풀링",
+      "footprint": 0.3
+    },
+    {
+      "id": "fc",
+      "type": "linear",
+      "label": "분류 층",
+      "in": 1280,
+      "out": 1000,
+      "footprint": 0.3
+    },
+    {
+      "id": "softmax",
+      "type": "softmax",
+      "footprint": 0.3
+    }
+  ],
+  "examples": [
+    {
+      "id": "cat",
+      "title": "고양이 사진 분류",
+      "input": {
+        "kind": "image",
+        "text": "고양이 사진 (224×224)",
+        "units": [
+          "R",
+          "G",
+          "B"
+        ]
+      },
+      "output": {
+        "kind": "classify",
+        "readout": "pooled",
+        "steps": [
+          {
+            "pick": "얼룩 고양이",
+            "candidates": [
+              [
+                "얼룩 고양이",
+                0.66
+              ],
+              [
+                "호랑이 고양이",
+                0.17
+              ],
+              [
+                "이집트 고양이",
+                0.09
+              ],
+              [
+                "스라소니",
+                0.03
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "s2": "1×1로 채널을 6배 늘리고, 채널별 3×3으로 무늬를 뽑고, 1×1로 다시 줄입니다."
+      }
+    }
+  ]
+}

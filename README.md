@@ -141,6 +141,7 @@ scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들
 - `repeat`: `count`번 반복. `body`에 반복할 노드, `unit`에 반복 단위 이름.
 - `residual`: `body`를 감싸는 잔차 연결. 위로 넘어가는 화살표와 ⊕ 가 자동으로 붙음.
 - `loop`: `body`를 같은 가중치로 `count`번 통과. 아래로 되돌아가는 화살표가 붙고, 재생할 때도 그만큼 다시 지나감.
+  `"recurrent": true`를 주면 시간 순환(RNN)으로 보고, 한 번 돌 때마다 토큰을 하나씩 더 읽는 모습으로 재생함. `count`는 예시의 토큰 수에 맞춤.
 - `group`: `body`를 하나로 묶어 펼칠 수 있는 묶음.
 - `parallel`: `branches`(각각 `id`, `label`, `body`)를 위아래로 나란히 놓음. 인코더·디코더, 두 탑, Inception 가지에 씀.
 
@@ -151,7 +152,7 @@ scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들
 "links": [{ "from": "ed/enc/layers", "to": "ed/dec/layers", "label": "인코더 출력 → 크로스 어텐션" }]
 ```
 
-레이어 종류: `tokenizer` `embedding` `positional` `patchify` `attention` `crossattention` `mlp` `moe` `norm` `lrn`
+레이어 종류: `tokenizer` `embedding` `positional` `patchify` `attention` `crossattention` `mlp` `moe` `lstm` `gru` `norm` `lrn`
 `conv` `deconv` `pool` `linear` `unembed` `activation` `dropout` `flatten` `concat` `sample` `similarity` `softmax` `input` `output`.
 목록에 없는 종류를 적어도 기본 모양으로 그려집니다.
 
