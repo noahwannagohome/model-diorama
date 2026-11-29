@@ -1,0 +1,50 @@
+{
+  "id": "mixtral-8x7b",
+  "name": "Mixtral 8x7B",
+  "family": "디코더 트랜스포머 (MoE)",
+  "group": "대형 언어 모델",
+  "org": "Mistral AI",
+  "year": 2023,
+  "params": "46.7B (토큰당 약 12.9B 사용)",
+  "summary": "층마다 피드포워드 망을 8개 두고 토큰마다 그중 2개만 쓰는 전문가 혼합(MoE) 모델입니다. 전체 크기는 47B지만 한 토큰을 계산할 때는 13B 정도만 씁니다.",
+  "graph": [
+    { "id": "tokenizer", "type": "tokenizer", "label": "BPE 토크나이저", "vocab": 32000 },
+    { "id": "embed", "type": "embedding", "label": "토큰 임베딩", "vocab": 32000, "dim": 4096 },
+    {
+      "id": "layers", "type": "repeat", "count": 32, "label": "디코더 층", "unit": "층",
+      "body": [
+        { "id": "res1", "type": "residual", "body": [
+          { "id": "n1", "type": "norm", "variant": "RMSNorm", "dim": 4096, "params": 4096 },
+          { "id": "attn", "type": "attention", "label": "셀프 어텐션 (GQA · RoPE)", "heads": 32, "kvHeads": 8, "dim": 4096, "mask": "causal", "params": 41943040 }
+        ]},
+        { "id": "res2", "type": "residual", "body": [
+          { "id": "n2", "type": "norm", "variant": "RMSNorm", "dim": 4096, "params": 4096 },
+          { "id": "moe", "type": "moe", "experts": 8, "active": 2, "expertHidden": 14336, "params": 1409318912,
+            "desc": "SwiGLU 피드포워드 망이 8개 있고, 라우터가 토큰마다 점수가 높은 2개를 골라 그 결과만 합칩니다." }
+        ]}
+      ]
+    },
+    { "id": "normf", "type": "norm", "label": "최종 RMSNorm", "variant": "RMSNorm", "dim": 4096, "params": 4096 },
+    { "id": "unembed", "type": "unembed", "label": "출력 투영", "dim": 4096, "vocab": 32000 },
+    { "id": "softmax", "type": "softmax" }
+  ],
+  "examples": [
+    {
+      "id": "bonjour",
+      "title": "프랑스어 이어 쓰기",
+      "input": { "kind": "text", "text": "Bonjour, comment", "units": ["Bon", "jour", ",", " comment"] },
+      "output": {
+        "kind": "generate",
+        "readout": "last",
+        "steps": [
+          { "pick": " allez", "candidates": [[" allez", 0.49], [" ça", 0.23], [" vas", 0.14], [" puis", 0.05], [" va", 0.03]] },
+          { "pick": "-vous", "candidates": [["-vous", 0.93], [" vous", 0.03], ["-", 0.01], [" bien", 0.01]] },
+          { "pick": " ?", "candidates": [[" ?", 0.66], ["?", 0.19], [" aujourd", 0.07], [",", 0.03]] }
+        ]
+      },
+      "notes": {
+        "layers": "층마다 라우터가 토큰별로 전문가 8개 중 2개를 고릅니다. 토큰마다 고르는 전문가가 다릅니다."
+      }
+    }
+  ]
+}

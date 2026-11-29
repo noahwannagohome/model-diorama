@@ -1,0 +1,359 @@
+{
+  "id": "vgg-16",
+  "name": "VGG-16",
+  "family": "합성곱 신경망",
+  "group": "CNN",
+  "org": "옥스퍼드 대학교",
+  "year": 2014,
+  "params": "약 138M",
+  "summary": "3×3의 작은 합성곱만 깊게 쌓는 단순한 설계로 좋은 성능을 낸 모델입니다. 구조가 규칙적이어서 이후 많은 모델의 기본 뼈대가 되었습니다.",
+  "graph": [
+    {
+      "id": "b1",
+      "type": "group",
+      "label": "블록 1 · 64채널",
+      "footprint": 1.0,
+      "thickness": 1.0,
+      "desc": "3×3 합성곱 2개를 연달아 쓴 뒤 풀링으로 해상도를 절반으로 줄입니다. 입력 해상도 224×224.",
+      "body": [
+        {
+          "id": "conv1",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 3,
+          "cout": 64,
+          "bias": true
+        },
+        {
+          "id": "relu1",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "conv2",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 64,
+          "cout": 64,
+          "bias": true
+        },
+        {
+          "id": "relu2",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "pool",
+          "type": "pool",
+          "label": "최대 풀링",
+          "kernel": 2,
+          "stride": 2
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "type": "group",
+      "label": "블록 2 · 128채널",
+      "footprint": 0.82,
+      "thickness": 1.1,
+      "desc": "3×3 합성곱 2개를 연달아 쓴 뒤 풀링으로 해상도를 절반으로 줄입니다. 입력 해상도 112×112.",
+      "body": [
+        {
+          "id": "conv1",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 64,
+          "cout": 128,
+          "bias": true
+        },
+        {
+          "id": "relu1",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "conv2",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 128,
+          "cout": 128,
+          "bias": true
+        },
+        {
+          "id": "relu2",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "pool",
+          "type": "pool",
+          "label": "최대 풀링",
+          "kernel": 2,
+          "stride": 2
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "type": "group",
+      "label": "블록 3 · 256채널",
+      "footprint": 0.66,
+      "thickness": 1.2,
+      "desc": "3×3 합성곱 3개를 연달아 쓴 뒤 풀링으로 해상도를 절반으로 줄입니다. 입력 해상도 56×56.",
+      "body": [
+        {
+          "id": "conv1",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 128,
+          "cout": 256,
+          "bias": true
+        },
+        {
+          "id": "relu1",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "conv2",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 256,
+          "cout": 256,
+          "bias": true
+        },
+        {
+          "id": "relu2",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "conv3",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 256,
+          "cout": 256,
+          "bias": true
+        },
+        {
+          "id": "relu3",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "pool",
+          "type": "pool",
+          "label": "최대 풀링",
+          "kernel": 2,
+          "stride": 2
+        }
+      ]
+    },
+    {
+      "id": "b4",
+      "type": "group",
+      "label": "블록 4 · 512채널",
+      "footprint": 0.52,
+      "thickness": 1.35,
+      "desc": "3×3 합성곱 3개를 연달아 쓴 뒤 풀링으로 해상도를 절반으로 줄입니다. 입력 해상도 28×28.",
+      "body": [
+        {
+          "id": "conv1",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 256,
+          "cout": 512,
+          "bias": true
+        },
+        {
+          "id": "relu1",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "conv2",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 512,
+          "cout": 512,
+          "bias": true
+        },
+        {
+          "id": "relu2",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "conv3",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 512,
+          "cout": 512,
+          "bias": true
+        },
+        {
+          "id": "relu3",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "pool",
+          "type": "pool",
+          "label": "최대 풀링",
+          "kernel": 2,
+          "stride": 2
+        }
+      ]
+    },
+    {
+      "id": "b5",
+      "type": "group",
+      "label": "블록 5 · 512채널",
+      "footprint": 0.42,
+      "thickness": 1.35,
+      "desc": "3×3 합성곱 3개를 연달아 쓴 뒤 풀링으로 해상도를 절반으로 줄입니다. 입력 해상도 14×14.",
+      "body": [
+        {
+          "id": "conv1",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 512,
+          "cout": 512,
+          "bias": true
+        },
+        {
+          "id": "relu1",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "conv2",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 512,
+          "cout": 512,
+          "bias": true
+        },
+        {
+          "id": "relu2",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "conv3",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 512,
+          "cout": 512,
+          "bias": true
+        },
+        {
+          "id": "relu3",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "pool",
+          "type": "pool",
+          "label": "최대 풀링",
+          "kernel": 2,
+          "stride": 2
+        }
+      ]
+    },
+    {
+      "id": "fc6",
+      "type": "linear",
+      "label": "완전 연결 층",
+      "in": 25088,
+      "out": 4096,
+      "footprint": 0.34,
+      "thickness": 1.3,
+      "desc": "7×7×512개 숫자를 한 줄로 펴서 4,096개로 바꿉니다. 이 층 하나가 약 1억 개의 파라미터를 가집니다."
+    },
+    {
+      "id": "relu6",
+      "type": "activation",
+      "activation": "ReLU",
+      "footprint": 0.34
+    },
+    {
+      "id": "fc7",
+      "type": "linear",
+      "label": "완전 연결 층",
+      "in": 4096,
+      "out": 4096,
+      "footprint": 0.34
+    },
+    {
+      "id": "relu7",
+      "type": "activation",
+      "activation": "ReLU",
+      "footprint": 0.34
+    },
+    {
+      "id": "fc8",
+      "type": "linear",
+      "label": "출력층",
+      "in": 4096,
+      "out": 1000,
+      "footprint": 0.3
+    },
+    {
+      "id": "softmax",
+      "type": "softmax",
+      "footprint": 0.3
+    }
+  ],
+  "examples": [
+    {
+      "id": "cup",
+      "title": "커피잔 사진 분류",
+      "input": {
+        "kind": "image",
+        "text": "커피잔 사진 (224×224)",
+        "units": [
+          "R",
+          "G",
+          "B"
+        ]
+      },
+      "output": {
+        "kind": "classify",
+        "readout": "pooled",
+        "steps": [
+          {
+            "pick": "커피잔",
+            "candidates": [
+              [
+                "커피잔",
+                0.78
+              ],
+              [
+                "컵",
+                0.11
+              ],
+              [
+                "에스프레소",
+                0.06
+              ],
+              [
+                "찻주전자",
+                0.02
+              ],
+              [
+                "그릇",
+                0.01
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "b1": "3×3 합성곱 두 번은 5×5 한 번과 같은 범위를 보면서 파라미터는 더 적습니다.",
+        "b5": "해상도는 14×14까지 줄었고 채널은 512개입니다."
+      }
+    }
+  ]
+}

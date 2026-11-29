@@ -2,6 +2,7 @@
   "id": "bert-base",
   "name": "BERT Base",
   "family": "인코더 트랜스포머",
+  "group": "트랜스포머",
   "org": "Google",
   "year": 2018,
   "params": "110M",

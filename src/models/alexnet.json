@@ -1,0 +1,55 @@
+{
+  "id": "alexnet",
+  "name": "AlexNet",
+  "family": "합성곱 신경망",
+  "group": "CNN",
+  "org": "토론토 대학교",
+  "year": 2012,
+  "params": "약 61M",
+  "summary": "2012년 ImageNet 대회에서 큰 차이로 우승하며 딥러닝 붐을 연 모델입니다. ReLU, 드롭아웃, GPU 학습을 함께 써서 깊은 합성곱 신경망이 실제로 통한다는 것을 보였습니다.",
+  "graph": [
+    { "id": "conv1", "type": "conv", "label": "11×11 합성곱", "kernel": 11, "stride": 4, "cin": 3, "cout": 96, "bias": true, "resolution": "227 → 55" },
+    { "id": "relu1", "type": "activation", "activation": "ReLU" },
+    { "id": "lrn1", "type": "lrn" },
+    { "id": "pool1", "type": "pool", "label": "최대 풀링", "kernel": 3, "stride": 2, "resolution": "55 → 27", "footprint": 0.8 },
+    { "id": "conv2", "type": "conv", "label": "5×5 합성곱", "kernel": 5, "cin": 96, "cout": 256, "footprint": 0.8, "thickness": 1.2, "params": 307456,
+      "desc": "당시 GPU 메모리가 부족해 채널을 두 묶음으로 나눠 GPU 2대에서 따로 계산했습니다." },
+    { "id": "relu2", "type": "activation", "activation": "ReLU", "footprint": 0.8 },
+    { "id": "lrn2", "type": "lrn", "footprint": 0.8 },
+    { "id": "pool2", "type": "pool", "label": "최대 풀링", "kernel": 3, "stride": 2, "resolution": "27 → 13", "footprint": 0.6 },
+    { "id": "conv3", "type": "conv", "kernel": 3, "cin": 256, "cout": 384, "bias": true, "footprint": 0.6, "thickness": 1.35 },
+    { "id": "relu3", "type": "activation", "activation": "ReLU", "footprint": 0.6 },
+    { "id": "conv4", "type": "conv", "kernel": 3, "cin": 384, "cout": 384, "footprint": 0.6, "thickness": 1.35, "params": 663936 },
+    { "id": "relu4", "type": "activation", "activation": "ReLU", "footprint": 0.6 },
+    { "id": "conv5", "type": "conv", "kernel": 3, "cin": 384, "cout": 256, "footprint": 0.6, "thickness": 1.2, "params": 442624 },
+    { "id": "relu5", "type": "activation", "activation": "ReLU", "footprint": 0.6 },
+    { "id": "pool5", "type": "pool", "label": "최대 풀링", "kernel": 3, "stride": 2, "resolution": "13 → 6", "footprint": 0.42 },
+    { "id": "fc6", "type": "linear", "label": "완전 연결 층", "in": 9216, "out": 4096, "footprint": 0.34, "thickness": 1.3,
+      "desc": "6×6×256개 숫자를 한 줄로 펴서 4,096개로 바꿉니다. 모델 파라미터의 절반 이상이 이 층에 있습니다." },
+    { "id": "relu6", "type": "activation", "activation": "ReLU", "footprint": 0.34 },
+    { "id": "drop6", "type": "dropout", "footprint": 0.34 },
+    { "id": "fc7", "type": "linear", "label": "완전 연결 층", "in": 4096, "out": 4096, "footprint": 0.34 },
+    { "id": "relu7", "type": "activation", "activation": "ReLU", "footprint": 0.34 },
+    { "id": "drop7", "type": "dropout", "footprint": 0.34 },
+    { "id": "fc8", "type": "linear", "label": "출력층", "in": 4096, "out": 1000, "footprint": 0.3 },
+    { "id": "softmax", "type": "softmax", "footprint": 0.3 }
+  ],
+  "examples": [
+    {
+      "id": "leopard",
+      "title": "표범 사진 분류",
+      "input": { "kind": "image", "text": "표범 사진 (227×227)", "units": ["R", "G", "B"] },
+      "output": {
+        "kind": "classify",
+        "readout": "pooled",
+        "steps": [
+          { "pick": "표범", "candidates": [["표범", 0.84], ["재규어", 0.09], ["치타", 0.04], ["눈표범", 0.02], ["이집트 고양이", 0.01]] }
+        ]
+      },
+      "notes": {
+        "conv1": "11×11 크기의 큰 필터 96개가 4칸씩 건너뛰며 훑어, 해상도를 한 번에 크게 줄입니다.",
+        "fc6": "특징 맵을 한 줄로 펴서 완전 연결 층에 넣습니다."
+      }
+    }
+  ]
+}

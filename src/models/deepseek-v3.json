@@ -1,0 +1,78 @@
+{
+  "id": "deepseek-v3",
+  "name": "DeepSeek-V3",
+  "family": "디코더 트랜스포머 (MoE)",
+  "group": "대형 언어 모델",
+  "org": "DeepSeek",
+  "year": 2024,
+  "params": "671B (토큰당 약 37B 사용)",
+  "summary": "K·V를 작은 잠재 벡터로 압축해 저장하는 MLA 어텐션과, 전문가 256개 중 8개를 고르는 MoE를 함께 쓴 모델입니다. 학습 때 다음 토큰 두 개를 예측하는 MTP 모듈도 딸려 있습니다(여기에는 그리지 않았습니다). GLM-5 계열이 이 구조를 바탕으로 합니다.",
+  "graph": [
+    { "id": "tokenizer", "type": "tokenizer", "label": "BPE 토크나이저", "vocab": 129280 },
+    { "id": "embed", "type": "embedding", "label": "토큰 임베딩", "vocab": 129280, "dim": 7168 },
+    {
+      "id": "dense", "type": "repeat", "count": 3, "label": "밀집 층", "unit": "밀집 층",
+      "desc": "맨 앞 3개 층은 전문가를 나누지 않은 보통의 피드포워드 망을 씁니다.",
+      "body": [
+        { "id": "res1", "type": "residual", "body": [
+          { "id": "n1", "type": "norm", "variant": "RMSNorm", "dim": 7168, "params": 7168 },
+          { "id": "attn", "type": "attention", "label": "MLA 어텐션", "heads": 128, "dModel": 7168, "kvRank": 512, "mask": "causal",
+            "desc": "K와 V를 헤드마다 따로 저장하지 않고, 512차원 잠재 벡터 하나로 압축해 저장합니다.",
+            "detail": [
+              { "id": "q", "type": "linear", "label": "Q 투영 (저랭크)", "desc": "질의는 1,536차원을 거쳐 만듭니다." },
+              { "id": "kv", "type": "linear", "label": "K·V 압축", "desc": "7,168차원을 512차원으로 줄입니다. 이 잠재 벡터와 위치용 64차원만 KV 캐시에 저장합니다.", "params": 3670016 },
+              { "id": "heads", "type": "heads", "label": "어텐션 헤드 ×128", "count": 128, "desc": "잠재 벡터를 다시 펼쳐 헤드별 K, V를 만든 뒤 어텐션을 계산합니다." },
+              { "id": "o", "type": "linear", "label": "출력 투영" }
+            ] }
+        ]},
+        { "id": "res2", "type": "residual", "body": [
+          { "id": "n2", "type": "norm", "variant": "RMSNorm", "dim": 7168, "params": 7168 },
+          { "id": "ffn", "type": "mlp", "label": "피드포워드 (SwiGLU)", "dModel": 7168, "hidden": 18432, "activation": "SwiGLU" }
+        ]}
+      ]
+    },
+    {
+      "id": "moe", "type": "repeat", "count": 58, "label": "MoE 층", "unit": "MoE 층",
+      "body": [
+        { "id": "res1", "type": "residual", "body": [
+          { "id": "n1", "type": "norm", "variant": "RMSNorm", "dim": 7168, "params": 7168 },
+          { "id": "attn", "type": "attention", "label": "MLA 어텐션", "heads": 128, "dModel": 7168, "kvRank": 512, "mask": "causal",
+            "desc": "K와 V를 헤드마다 따로 저장하지 않고, 512차원 잠재 벡터 하나로 압축해 저장합니다.",
+            "detail": [
+              { "id": "q", "type": "linear", "label": "Q 투영 (저랭크)", "desc": "질의는 1,536차원을 거쳐 만듭니다." },
+              { "id": "kv", "type": "linear", "label": "K·V 압축", "desc": "7,168차원을 512차원으로 줄입니다. 이 잠재 벡터와 위치용 64차원만 KV 캐시에 저장합니다.", "params": 3670016 },
+              { "id": "heads", "type": "heads", "label": "어텐션 헤드 ×128", "count": 128, "desc": "잠재 벡터를 다시 펼쳐 헤드별 K, V를 만든 뒤 어텐션을 계산합니다." },
+              { "id": "o", "type": "linear", "label": "출력 투영" }
+            ] }
+        ]},
+        { "id": "res2", "type": "residual", "body": [
+          { "id": "n2", "type": "norm", "variant": "RMSNorm", "dim": 7168, "params": 7168 },
+          { "id": "moe", "type": "moe", "experts": 256, "active": 8, "sharedExperts": 1, "expertHidden": 2048,
+            "desc": "전문가 256개 중 토큰마다 8개를 고릅니다. 여기에 모든 토큰이 항상 지나는 공유 전문가 1개가 더해집니다." }
+        ]}
+      ]
+    },
+    { "id": "normf", "type": "norm", "label": "최종 RMSNorm", "variant": "RMSNorm", "dim": 7168, "params": 7168 },
+    { "id": "unembed", "type": "unembed", "label": "출력 투영", "dim": 7168, "vocab": 129280 },
+    { "id": "softmax", "type": "softmax" }
+  ],
+  "examples": [
+    {
+      "id": "sum",
+      "title": "계산 이어 쓰기",
+      "input": { "kind": "text", "text": "12 + 30 =", "units": ["12", " +", " ", "30", " ="] },
+      "output": {
+        "kind": "generate",
+        "readout": "last",
+        "steps": [
+          { "pick": " ", "candidates": [[" ", 0.88], [" 4", 0.05], ["42", 0.03], [" **", 0.02]] },
+          { "pick": "42", "candidates": [["42", 0.91], ["4", 0.04], ["32", 0.02], ["52", 0.01]] }
+        ]
+      },
+      "notes": {
+        "dense": "맨 앞 3개 층은 전문가를 나누지 않은 피드포워드 망을 씁니다.",
+        "moe": "58개 층 각각에서 토큰마다 전문가 8개를 골라 씁니다."
+      }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": "llama-3-8b",
+  "name": "Llama 3 8B",
+  "family": "디코더 트랜스포머",
+  "group": "대형 언어 모델",
+  "org": "Meta",
+  "year": 2024,
+  "params": "8.03B",
+  "summary": "요즘 공개 언어 모델의 표준 구성을 잘 보여주는 모델입니다. GPT-2와 뼈대는 같지만 정규화는 RMSNorm, 위치는 RoPE, 피드포워드는 SwiGLU, 어텐션은 K·V 헤드를 나눠 쓰는 GQA로 바뀌었습니다.",
+  "graph": [
+    { "id": "tokenizer", "type": "tokenizer", "label": "BPE 토크나이저", "vocab": 128256 },
+    { "id": "embed", "type": "embedding", "label": "토큰 임베딩", "vocab": 128256, "dim": 4096,
+      "desc": "토큰 번호를 4,096차원 벡터로 바꿉니다. 위치 정보는 여기서 더하지 않고 어텐션 안에서 RoPE로 넣습니다." },
+    {
+      "id": "layers", "type": "repeat", "count": 32, "label": "디코더 층", "unit": "층",
+      "desc": "정규화 → 어텐션 → 더하기, 정규화 → 피드포워드 → 더하기 순서입니다.",
+      "body": [
+        { "id": "res1", "type": "residual", "body": [
+          { "id": "n1", "type": "norm", "variant": "RMSNorm", "dim": 4096, "params": 4096 },
+          { "id": "attn", "type": "attention", "label": "셀프 어텐션 (GQA · RoPE)", "heads": 32, "kvHeads": 8, "dim": 4096, "mask": "causal", "params": 41943040,
+            "desc": "질의 헤드는 32개지만 K·V 헤드는 8개이고, 질의 헤드 4개가 K·V 하나를 나눠 씁니다. 위치는 Q와 K를 위치만큼 회전시키는 RoPE로 넣습니다." }
+        ]},
+        { "id": "res2", "type": "residual", "body": [
+          { "id": "n2", "type": "norm", "variant": "RMSNorm", "dim": 4096, "params": 4096 },
+          { "id": "ffn", "type": "mlp", "label": "피드포워드 (SwiGLU)", "dim": 4096, "hidden": 14336, "activation": "SwiGLU", "params": 176160768,
+            "detail": [
+              { "id": "up", "type": "linear", "label": "확장과 게이트", "desc": "4,096 → 14,336 행렬이 두 개 있습니다. 하나는 값을, 다른 하나는 그 값을 얼마나 통과시킬지(게이트)를 만듭니다.", "params": 117440512 },
+              { "id": "act", "type": "activation", "label": "SiLU 게이트", "activation": "SiLU", "desc": "게이트 쪽에 SiLU를 씌운 뒤 값과 곱합니다." },
+              { "id": "down", "type": "linear", "label": "축소", "desc": "14,336 → 4,096으로 되돌립니다.", "params": 58720256 }
+            ] }
+        ]}
+      ]
+    },
+    { "id": "normf", "type": "norm", "label": "최종 RMSNorm", "variant": "RMSNorm", "dim": 4096, "params": 4096 },
+    { "id": "unembed", "type": "unembed", "label": "출력 투영", "dim": 4096, "vocab": 128256,
+      "desc": "임베딩과 가중치를 공유하지 않는 별도의 행렬입니다." },
+    { "id": "softmax", "type": "softmax" }
+  ],
+  "examples": [
+    {
+      "id": "sky",
+      "title": "질문에 답하기",
+      "input": { "kind": "text", "text": "Why is the sky blue?", "units": ["Why", " is", " the", " sky", " blue", "?"] },
+      "output": {
+        "kind": "generate",
+        "readout": "last",
+        "steps": [
+          { "pick": " The", "candidates": [[" The", 0.58], [" Because", 0.17], [" It", 0.09], [" Sun", 0.04], [" Light", 0.03]] },
+          { "pick": " sky", "candidates": [[" sky", 0.71], [" short", 0.08], [" color", 0.06], [" blue", 0.05], [" answer", 0.02]] },
+          { "pick": " appears", "candidates": [[" appears", 0.44], [" is", 0.31], [" looks", 0.12], [" seems", 0.03], ["'s", 0.02]] }
+        ]
+      },
+      "notes": {
+        "layers": "32개 층을 지나는 동안 마지막 토큰 '?'의 벡터에 질문 전체의 뜻이 모입니다."
+      }
+    }
+  ]
+}

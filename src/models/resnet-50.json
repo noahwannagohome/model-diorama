@@ -2,6 +2,7 @@
   "id": "resnet-50",
   "name": "ResNet-50",
   "family": "합성곱 신경망",
+  "group": "CNN",
   "org": "Microsoft Research",
   "year": 2015,
   "params": "25.6M",

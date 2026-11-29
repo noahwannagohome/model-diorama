@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Entry } from '../spec/load';
 import { MiniGallery } from '../three/Mini';
 import { TECH_COUNT, Techniques } from './Techniques';
@@ -10,11 +10,35 @@ interface Props {
   onRemove: (id: string) => void;
 }
 
+/** 발표 연도로 나누는 시기 */
+const ERAS = [
+  { until: 2011, title: '기초를 놓은 모델', span: '2011년까지' },
+  { until: 2016, title: '딥러닝의 부상', span: '2012–2016' },
+  { until: 2021, title: '트랜스포머의 시대', span: '2017–2021' },
+  { until: Infinity, title: '대형 모델', span: '2022년부터' },
+];
+
 export function Gallery({ tab, entries, onImport, onRemove }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stageRefs = useRef(new Map<string, HTMLElement>());
-  const valid = entries.filter((e) => e.model);
+  const [group, setGroup] = useState<string | null>(null);
+  const all = entries.filter((e) => e.model);
   const broken = entries.filter((e) => !e.model);
+  const groups = [...new Set(all.map((e) => e.model!.group).filter((g): g is string => !!g))];
+  const valid = all.filter((e) => !group || e.model!.group === group);
+  const byYear = [...valid].sort((a, b) => (a.model!.year ?? 9999) - (b.model!.year ?? 9999));
+  const sections = [
+    ...ERAS.map((era, i) => ({
+      title: era.title,
+      span: era.span,
+      items: byYear.filter((e) => {
+        if (e.mine) return false;
+        const y = e.model!.year ?? Infinity;
+        return y <= era.until && y > (i ? ERAS[i - 1].until : -Infinity);
+      }),
+    })),
+    { title: '내가 추가한 모델', span: '이 브라우저에만 저장됨', items: byYear.filter((e) => e.mine) },
+  ].filter((sec) => sec.items.length);
 
   useEffect(() => {
     if (!canvasRef.current || tab !== 'models') return;
@@ -53,7 +77,7 @@ export function Gallery({ tab, entries, onImport, onRemove }: Props) {
 
         <nav className="tabs" aria-label="보기 선택">
           <a href="#" className={tab === 'models' ? 'is-on' : ''} aria-current={tab === 'models' ? 'page' : undefined}>
-            모델 구조 <span>{valid.length}</span>
+            모델 구조 <span>{all.length}</span>
           </a>
           <a href="#tech" className={tab === 'tech' ? 'is-on' : ''} aria-current={tab === 'tech' ? 'page' : undefined}>
             세부 기술 <span>{TECH_COUNT}</span>
@@ -63,8 +87,27 @@ export function Gallery({ tab, entries, onImport, onRemove }: Props) {
         {tab === 'tech' && <Techniques />}
 
         {tab === 'models' && (
-        <ul className="cards">
-          {valid.map((e) => {
+          <>
+            {groups.length > 1 && (
+              <div className="tech-filter model-filter" role="group" aria-label="묶음 고르기">
+                <button type="button" className={group === null ? 'is-on' : ''} aria-pressed={group === null} onClick={() => setGroup(null)}>
+                  전체 <span>{all.length}</span>
+                </button>
+                {groups.map((g) => (
+                  <button key={g} type="button" className={group === g ? 'is-on' : ''} aria-pressed={group === g} onClick={() => setGroup(group === g ? null : g)}>
+                    {g} <span>{all.filter((e) => e.model!.group === g).length}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+            {sections.map((sec) => (
+              <section key={sec.title} className="era">
+                <header>
+                  <h2>{sec.title}</h2>
+                  <p>{sec.span}</p>
+                </header>
+                <ul className="cards">
+                  {sec.items.map((e) => {
             const m = e.model!;
             return (
               <li key={e.id} className="card">
@@ -77,7 +120,7 @@ export function Gallery({ tab, entries, onImport, onRemove }: Props) {
                     }}
                   />
                   <div className="card-text">
-                    <h2>{m.name}</h2>
+                    <h3>{m.name}</h3>
                     <p className="card-family">{m.family ?? '모델'}</p>
                     <dl className="card-meta">
                       {m.params && (
@@ -108,8 +151,11 @@ export function Gallery({ tab, entries, onImport, onRemove }: Props) {
                 )}
               </li>
             );
-          })}
-        </ul>
+                  })}
+                </ul>
+              </section>
+            ))}
+          </>
         )}
 
         {tab === 'models' && broken.length > 0 && (

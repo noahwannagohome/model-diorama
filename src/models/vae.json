@@ -1,0 +1,45 @@
+{
+  "id": "vae",
+  "name": "VAE",
+  "family": "변분 오토인코더",
+  "group": "생성 모델",
+  "org": "암스테르담 대학교",
+  "year": 2013,
+  "params": "약 82만",
+  "summary": "입력을 작은 잠재 벡터로 압축했다가 다시 복원하도록 학습하는 모델입니다. 잠재 벡터를 확률 분포로 다뤄, 새 벡터를 뽑으면 새 데이터를 만들 수 있습니다. 은닉 500은 원 논문의 손글씨 실험 구성이고, 잠재 차원 20은 예시입니다.",
+  "graph": [
+    { "id": "enc", "type": "group", "label": "인코더", "desc": "입력을 잠재 분포의 평균과 분산으로 압축합니다.", "body": [
+      { "id": "h", "type": "linear", "label": "은닉층", "in": 784, "out": 500 },
+      { "id": "t", "type": "activation", "activation": "tanh" },
+      { "id": "stats", "type": "linear", "label": "평균과 분산", "in": 500, "out": 40, "footprint": 0.5,
+        "desc": "잠재 차원 20개 각각에 대해 평균 하나와 분산 하나를 냅니다." }
+    ]},
+    { "id": "sample", "type": "sample", "label": "잠재 벡터 뽑기", "footprint": 0.34, "out": 20,
+      "desc": "z = 평균 + 표준편차 × 무작위 값. 무작위성을 바깥에서 넣어 주는 덕분에 학습이 가능합니다(재매개변수화)." },
+    { "id": "dec", "type": "group", "label": "디코더", "desc": "잠재 벡터에서 원래 크기의 데이터를 다시 만듭니다.", "body": [
+      { "id": "h", "type": "linear", "label": "은닉층", "in": 20, "out": 500, "footprint": 0.5 },
+      { "id": "t", "type": "activation", "activation": "tanh" },
+      { "id": "out", "type": "linear", "label": "출력층", "in": 500, "out": 784 },
+      { "id": "sig", "type": "activation", "activation": "sigmoid" }
+    ]}
+  ],
+  "examples": [
+    {
+      "id": "digit",
+      "title": "손글씨 숫자 복원",
+      "input": { "kind": "image", "text": "손글씨 숫자 '3' (28×28)", "units": ["픽셀 784개"] },
+      "output": {
+        "kind": "reconstruct",
+        "readout": "pooled",
+        "steps": [
+          { "pick": "복원한 '3'", "candidates": [["원본과 닮은 정도", 0.94]] }
+        ]
+      },
+      "notes": {
+        "enc": "784개 숫자가 평균 20개와 분산 20개로 줄어듭니다.",
+        "sample": "가장 좁은 곳입니다. 숫자 20개만으로 이미지 한 장을 나타냅니다.",
+        "dec": "숫자 20개에서 다시 784개를 만들어 냅니다."
+      }
+    }
+  ]
+}
