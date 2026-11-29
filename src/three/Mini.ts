@@ -67,8 +67,9 @@ export class MiniGallery {
       const pivot = new THREE.Group();
       pivot.add(group);
       const item: Item = { el, pivot, length: layout.length, height, mats, hover: false, phase: idx * 1.7 };
-      el.addEventListener('pointerenter', () => (item.hover = true));
-      el.addEventListener('pointerleave', () => (item.hover = false));
+      // 같은 카드에 목록을 여러 번 걸 수 있으므로 덮어쓰는 방식으로 건다
+      el.onpointerenter = () => (item.hover = true);
+      el.onpointerleave = () => (item.hover = false);
       return item;
     });
   }
