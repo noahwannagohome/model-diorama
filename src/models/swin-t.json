@@ -1,0 +1,332 @@
+{
+  "id": "swin-t",
+  "name": "Swin-T",
+  "family": "비전 트랜스포머 (계층형)",
+  "group": "트랜스포머",
+  "org": "Microsoft Research",
+  "year": 2021,
+  "params": "약 28M",
+  "summary": "ViT에 합성곱 신경망의 장점을 섞은 모델입니다. 어텐션을 작은 창 안에서만 계산해 큰 이미지도 다룰 수 있고, 단계가 올라갈수록 해상도를 줄이고 채널을 늘립니다.",
+  "graph": [
+    {
+      "id": "patch",
+      "type": "patchify",
+      "label": "패치 분할 + 투영",
+      "patch": 4,
+      "cin": 3,
+      "cout": 96,
+      "bias": true,
+      "desc": "224×224 이미지를 4×4 조각으로 잘라 56×56개의 토큰을 만듭니다."
+    },
+    {
+      "id": "stage1",
+      "type": "repeat",
+      "count": 2,
+      "label": "1단계 · 56×56 · 96차원",
+      "unit": "블록",
+      "footprint": 1.0,
+      "thickness": 1.0,
+      "body": [
+        {
+          "id": "res1",
+          "type": "residual",
+          "body": [
+            {
+              "id": "n1",
+              "type": "norm",
+              "variant": "LayerNorm",
+              "dim": 96
+            },
+            {
+              "id": "attn",
+              "type": "attention",
+              "label": "창 어텐션",
+              "heads": 3,
+              "dim": 96,
+              "window": 7,
+              "desc": "이미지 전체가 아니라 7×7 조각 크기의 창 안에서만 서로를 참고합니다. 블록이 바뀔 때마다 창을 반 칸 밀어, 이웃 창끼리도 정보가 섞이게 합니다."
+            }
+          ]
+        },
+        {
+          "id": "res2",
+          "type": "residual",
+          "body": [
+            {
+              "id": "n2",
+              "type": "norm",
+              "variant": "LayerNorm",
+              "dim": 96
+            },
+            {
+              "id": "mlp",
+              "type": "mlp",
+              "dim": 96,
+              "hidden": 384,
+              "activation": "GELU"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "merge1",
+      "type": "linear",
+      "label": "패치 병합",
+      "in": 384,
+      "out": 192,
+      "footprint": 0.8,
+      "thickness": 0.6,
+      "desc": "이웃한 2×2 조각 네 개를 하나로 합쳐 해상도를 절반으로 줄이고, 채널은 두 배로 늘립니다."
+    },
+    {
+      "id": "stage2",
+      "type": "repeat",
+      "count": 2,
+      "label": "2단계 · 28×28 · 192차원",
+      "unit": "블록",
+      "footprint": 0.8,
+      "thickness": 1.15,
+      "body": [
+        {
+          "id": "res1",
+          "type": "residual",
+          "body": [
+            {
+              "id": "n1",
+              "type": "norm",
+              "variant": "LayerNorm",
+              "dim": 192
+            },
+            {
+              "id": "attn",
+              "type": "attention",
+              "label": "창 어텐션",
+              "heads": 6,
+              "dim": 192,
+              "window": 7,
+              "desc": "이미지 전체가 아니라 7×7 조각 크기의 창 안에서만 서로를 참고합니다. 블록이 바뀔 때마다 창을 반 칸 밀어, 이웃 창끼리도 정보가 섞이게 합니다."
+            }
+          ]
+        },
+        {
+          "id": "res2",
+          "type": "residual",
+          "body": [
+            {
+              "id": "n2",
+              "type": "norm",
+              "variant": "LayerNorm",
+              "dim": 192
+            },
+            {
+              "id": "mlp",
+              "type": "mlp",
+              "dim": 192,
+              "hidden": 768,
+              "activation": "GELU"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "merge2",
+      "type": "linear",
+      "label": "패치 병합",
+      "in": 768,
+      "out": 384,
+      "footprint": 0.62,
+      "thickness": 0.6,
+      "desc": "이웃한 2×2 조각 네 개를 하나로 합쳐 해상도를 절반으로 줄이고, 채널은 두 배로 늘립니다."
+    },
+    {
+      "id": "stage3",
+      "type": "repeat",
+      "count": 6,
+      "label": "3단계 · 14×14 · 384차원",
+      "unit": "블록",
+      "footprint": 0.62,
+      "thickness": 1.3,
+      "body": [
+        {
+          "id": "res1",
+          "type": "residual",
+          "body": [
+            {
+              "id": "n1",
+              "type": "norm",
+              "variant": "LayerNorm",
+              "dim": 384
+            },
+            {
+              "id": "attn",
+              "type": "attention",
+              "label": "창 어텐션",
+              "heads": 12,
+              "dim": 384,
+              "window": 7,
+              "desc": "이미지 전체가 아니라 7×7 조각 크기의 창 안에서만 서로를 참고합니다. 블록이 바뀔 때마다 창을 반 칸 밀어, 이웃 창끼리도 정보가 섞이게 합니다."
+            }
+          ]
+        },
+        {
+          "id": "res2",
+          "type": "residual",
+          "body": [
+            {
+              "id": "n2",
+              "type": "norm",
+              "variant": "LayerNorm",
+              "dim": 384
+            },
+            {
+              "id": "mlp",
+              "type": "mlp",
+              "dim": 384,
+              "hidden": 1536,
+              "activation": "GELU"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "merge3",
+      "type": "linear",
+      "label": "패치 병합",
+      "in": 1536,
+      "out": 768,
+      "footprint": 0.48,
+      "thickness": 0.6,
+      "desc": "이웃한 2×2 조각 네 개를 하나로 합쳐 해상도를 절반으로 줄이고, 채널은 두 배로 늘립니다."
+    },
+    {
+      "id": "stage4",
+      "type": "repeat",
+      "count": 2,
+      "label": "4단계 · 7×7 · 768차원",
+      "unit": "블록",
+      "footprint": 0.48,
+      "thickness": 1.5,
+      "body": [
+        {
+          "id": "res1",
+          "type": "residual",
+          "body": [
+            {
+              "id": "n1",
+              "type": "norm",
+              "variant": "LayerNorm",
+              "dim": 768
+            },
+            {
+              "id": "attn",
+              "type": "attention",
+              "label": "창 어텐션",
+              "heads": 24,
+              "dim": 768,
+              "window": 7,
+              "desc": "이미지 전체가 아니라 7×7 조각 크기의 창 안에서만 서로를 참고합니다. 블록이 바뀔 때마다 창을 반 칸 밀어, 이웃 창끼리도 정보가 섞이게 합니다."
+            }
+          ]
+        },
+        {
+          "id": "res2",
+          "type": "residual",
+          "body": [
+            {
+              "id": "n2",
+              "type": "norm",
+              "variant": "LayerNorm",
+              "dim": 768
+            },
+            {
+              "id": "mlp",
+              "type": "mlp",
+              "dim": 768,
+              "hidden": 3072,
+              "activation": "GELU"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "norm",
+      "type": "norm",
+      "label": "최종 LayerNorm",
+      "variant": "LayerNorm",
+      "dim": 768,
+      "footprint": 0.48
+    },
+    {
+      "id": "pool",
+      "type": "pool",
+      "label": "전역 평균 풀링",
+      "footprint": 0.34
+    },
+    {
+      "id": "head",
+      "type": "linear",
+      "label": "분류 헤드",
+      "in": 768,
+      "out": 1000,
+      "footprint": 0.34
+    },
+    {
+      "id": "softmax",
+      "type": "softmax",
+      "footprint": 0.34
+    }
+  ],
+  "examples": [
+    {
+      "id": "bus",
+      "title": "버스 사진 분류",
+      "input": {
+        "kind": "image",
+        "text": "버스 사진 (224×224)",
+        "units": [
+          "조각 1",
+          "조각 2",
+          "조각 3",
+          "조각 4",
+          "조각 5",
+          "조각 6"
+        ]
+      },
+      "output": {
+        "kind": "classify",
+        "readout": "pooled",
+        "steps": [
+          {
+            "pick": "통학 버스",
+            "candidates": [
+              [
+                "통학 버스",
+                0.77
+              ],
+              [
+                "트롤리버스",
+                0.11
+              ],
+              [
+                "미니버스",
+                0.06
+              ],
+              [
+                "승합차",
+                0.02
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "patch": "실제 조각은 3,136개지만 화면에는 6개만 그렸습니다.",
+        "merge1": "이웃한 조각 네 개를 하나로 합쳐 토큰 수를 4분의 1로 줄입니다."
+      }
+    }
+  ]
+}

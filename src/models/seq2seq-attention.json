@@ -1,0 +1,195 @@
+{
+  "id": "seq2seq-attention",
+  "name": "Seq2Seq + 어텐션",
+  "family": "순환 신경망 인코더-디코더",
+  "group": "순환 신경망",
+  "org": "몬트리올 대학교",
+  "year": 2014,
+  "summary": "어텐션이 처음 제안된 번역 모델입니다. 인코더가 원문을 한 토큰씩 읽어 위치마다 벡터를 남기고, 디코더는 단어를 하나 쓸 때마다 그 벡터들 중 어디를 볼지 어텐션으로 고릅니다. 3년 뒤 Transformer는 순환 셀을 빼고 이 어텐션만 남겼습니다. 은닉 1,000, 임베딩 620, 어휘 3만은 원 논문의 구성입니다.",
+  "graph": [
+    {
+      "id": "sd",
+      "type": "parallel",
+      "branches": [
+        {
+          "id": "enc",
+          "label": "인코더",
+          "body": [
+            {
+              "id": "tok",
+              "type": "tokenizer",
+              "label": "단어 단위로 나누기",
+              "vocab": 30000
+            },
+            {
+              "id": "emb",
+              "type": "embedding",
+              "label": "단어 임베딩",
+              "vocab": 30000,
+              "dim": 620
+            },
+            {
+              "id": "time",
+              "type": "loop",
+              "count": 4,
+              "recurrent": true,
+              "label": "시간 순환",
+              "body": [
+                {
+                  "id": "gru",
+                  "type": "gru",
+                  "label": "양방향 GRU",
+                  "input": 620,
+                  "hidden": 1000,
+                  "directions": 2,
+                  "desc": "문장을 앞에서 뒤로 읽는 GRU와 뒤에서 앞으로 읽는 GRU가 따로 있고, 위치마다 둘의 은닉 상태를 이어 붙입니다."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dec",
+          "label": "디코더",
+          "body": [
+            {
+              "id": "emb",
+              "type": "embedding",
+              "label": "단어 임베딩",
+              "vocab": 30000,
+              "dim": 620
+            },
+            {
+              "id": "attn",
+              "type": "crossattention",
+              "label": "어텐션 (덧셈 방식)",
+              "desc": "디코더의 지금 상태와 인코더의 각 위치를 작은 신경망에 넣어 점수를 내고, 그 비율로 인코더의 벡터들을 섞습니다. 지금 쓸 단어와 관련된 원문 위치에 높은 점수가 갑니다."
+            },
+            {
+              "id": "gru",
+              "type": "gru",
+              "label": "GRU",
+              "hidden": 1000,
+              "desc": "직전에 쓴 단어, 어텐션이 모아 준 원문 정보, 이전 은닉 상태를 받아 새 은닉 상태를 만듭니다. 단어를 하나 쓸 때마다 한 번 계산합니다."
+            },
+            {
+              "id": "maxout",
+              "type": "activation",
+              "label": "Maxout 층",
+              "activation": "Maxout"
+            },
+            {
+              "id": "out",
+              "type": "unembed",
+              "label": "출력 투영",
+              "vocab": 30000
+            },
+            {
+              "id": "softmax",
+              "type": "softmax"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "sd/enc/time",
+      "to": "sd/dec/attn",
+      "label": "원문 위치마다의 벡터 → 어텐션"
+    }
+  ],
+  "examples": [
+    {
+      "id": "translate",
+      "title": "영어 → 프랑스어 번역",
+      "input": {
+        "kind": "text",
+        "text": "the cat sat",
+        "units": [
+          "the",
+          " cat",
+          " sat",
+          "<끝>"
+        ]
+      },
+      "streams": {
+        "sd/dec": {
+          "units": [
+            "<시작>"
+          ],
+          "grow": true
+        }
+      },
+      "output": {
+        "kind": "generate",
+        "readout": "last",
+        "steps": [
+          {
+            "pick": "le",
+            "candidates": [
+              [
+                "le",
+                0.68
+              ],
+              [
+                "la",
+                0.14
+              ],
+              [
+                "un",
+                0.07
+              ],
+              [
+                "ce",
+                0.03
+              ]
+            ]
+          },
+          {
+            "pick": " chat",
+            "candidates": [
+              [
+                " chat",
+                0.81
+              ],
+              [
+                " matou",
+                0.04
+              ],
+              [
+                " chien",
+                0.02
+              ]
+            ]
+          },
+          {
+            "pick": " s'est",
+            "candidates": [
+              [
+                " s'est",
+                0.47
+              ],
+              [
+                " était",
+                0.22
+              ],
+              [
+                " a",
+                0.11
+              ],
+              [
+                " assis",
+                0.06
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "sd": "위쪽 줄에서 인코더가 원문을 한 토큰씩 읽고, 아래쪽 줄에서 디코더가 번역문을 한 단어씩 씁니다. 디코더는 단어를 쓸 때마다 어텐션으로 원문의 어느 위치를 볼지 고릅니다."
+      }
+    }
+  ]
+}

@@ -18,6 +18,8 @@ export interface FlowState {
   revealed: number;
   /** 값 표시를 새로 그리기 위한 눈금 */
   tick: number;
+  /** 시간 순환 구간에서 지금 읽는 토큰의 순번 (아니면 -1) */
+  reading: number;
 }
 
 /** 지금 이 순간 값이 어떤 모습인지 (패널 표시용) */
@@ -114,6 +116,8 @@ export class Flow {
   private tokAt: number[] = [];
   /** 그 구간에서 벡터가 처음 만들어지는 단계 */
   private vecAt: number[] = [];
+  /** 시간 순환(recurrent loop) 안의 단계라면 몇 번째 도는 중인지, 아니면 -1 */
+  private recur: number[] = [];
   private iLogit: number;
   private iProb: number;
   /** 갈래 id → 그 갈래를 지나는 줄기 ('' 는 갈래 밖) */
@@ -157,6 +161,15 @@ export class Flow {
         this.vecAt.push(vec);
       }
       a = b + 1;
+    }
+    // 시간 순환: 같은 층을 토큰마다 한 번씩 돈다. 몇 번째 도는 중인지 센다
+    const seenCount = new Map<TNode, number>();
+    for (const st of this.stages) {
+      let inRecurrent = false;
+      for (let a: TNode | null = st.parent; a; a = a.parent) if (a.role === 'loop' && a.spec.recurrent) inRecurrent = true;
+      const q = seenCount.get(st) ?? 0;
+      seenCount.set(st, q + 1);
+      this.recur.push(inRecurrent ? q : -1);
     }
     this.iLogit = this.stages.map((s) => s.type).lastIndexOf('unembed');
     if (this.iLogit < 0 && this.stages[S - 1]?.type === 'softmax') this.iLogit = S - 2;
@@ -364,10 +377,15 @@ export class Flow {
     const { k, p, tau, i, frac, travelling } = this.locate(t);
     const S = this.stages.length;
     const tick = Math.floor(t * 12);
-    if (t >= this.total) return { pass: k, stage: S - 1, phase: 'done', revealed: this.passes.length, tick };
-    if (travelling) return { pass: k, stage: frac < 0.25 ? i - 1 : i, phase: 'travel', revealed: k, tick };
+    if (t >= this.total) return { pass: k, stage: S - 1, phase: 'done', revealed: this.passes.length, tick, reading: -1 };
+    if (travelling) {
+      const stage = frac < 0.25 ? i - 1 : i;
+      const q = stage >= 0 ? this.recur[stage] : -1;
+      const st = this.streamAt(Math.max(0, stage));
+      return { pass: k, stage, phase: 'travel', revealed: k, tick, reading: q < 0 ? -1 : q + (st.grow ? k : 0) };
+    }
     const r = (tau - p.travel) / p.reveal;
-    return { pass: k, stage: S - 1, phase: 'reveal', revealed: r > 0.35 ? k + 1 : k, tick };
+    return { pass: k, stage: S - 1, phase: 'reveal', revealed: r > 0.35 ? k + 1 : k, tick, reading: -1 };
   }
 
   private readoutIndex(nAll: number): number {
@@ -505,6 +523,7 @@ export class Flow {
       rise = smooth((tau - p.travel) / (p.reveal * 0.4));
     }
     const stream = this.streamAt(ie);
+    const reading = travelling && this.recur[ie] >= 0 ? this.recur[ie] + (stream.grow ? k : 0) : -1;
     const seg = this.segStart[ie];
     const startU = seg === 0 ? entryU : laneEntry(seg);
 
@@ -555,6 +574,8 @@ export class Flow {
       let bu = u;
       let by = yOf(j);
       let a = alpha;
+      // 시간 순환: 아직 읽지 않은 토큰은 감추고, 이미 읽은 토큰은 흐리게 둔다
+      if (reading >= 0) a *= abs > reading ? 0 : abs < reading ? 0.3 : 1;
       if (rise > 0) {
         if (ro) {
           by = cv + (by - cv) * (1 - rise);
@@ -578,7 +599,8 @@ export class Flow {
 
       for (let c = 0; c < K; c++) {
         const idx = j * K + c;
-        if (vecAmount <= 0.01) {
+        // 칸은 색을 섞지 않고 덮어 그리므로, 보이지 않아야 할 줄은 아예 그리지 않는다
+        if (vecAmount <= 0.01 || a < 0.05) {
           this.cells.setMatrixAt(idx, zero);
           continue;
         }
@@ -661,7 +683,7 @@ export class Flow {
     if (tokenized && rise < 0.6)
       for (const j of order) {
         const sp = at[j];
-        if (!sp.ok || placed.some((y) => Math.abs(y - sp.y) < 15)) continue;
+        if (!sp.ok || sp.a < 0.05 || placed.some((y) => Math.abs(y - sp.y) < 15)) continue;
         placed.push(sp.y);
         visible.add(j);
       }

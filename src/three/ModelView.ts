@@ -1016,7 +1016,11 @@ export class ModelView {
         el.className = 'bracket' + (n.role === 'loop' ? ' bracket-loop' : '');
         const s = document.createElement('span');
         s.textContent =
-          n.role === 'loop' ? `${n.label} · 같은 가중치로 ${n.spec.count ?? 2}번 통과` : `${n.label} ×${n.children.length}`;
+          n.role !== 'loop'
+            ? `${n.label} ×${n.children.length}`
+            : n.spec.recurrent
+              ? `${n.label} · 토큰마다 한 번씩, 같은 가중치로`
+              : `${n.label} · 같은 가중치로 ${n.spec.count ?? 2}번 통과`;
         el.appendChild(s);
         this.labelLayer.appendChild(el);
         this.bracketEls.set(n.id, el);

@@ -227,7 +227,7 @@ export function buildSlab(node: TNode, t: number, H: number, D: number, labels =
   }
 
   // 어텐션 헤드·전문가: 같은 행렬 여러 장을 깊이 방향으로 겹친다 (많으면 24장까지만 그림)
-  if (node.type === 'heads' || node.type === 'experts') {
+  if (node.type === 'heads' || node.type === 'experts' || node.type === 'gates') {
     const n = Math.max(1, Math.min(24, Number(node.spec.count) || 1));
     const cell = D / n;
     const gap = Math.min(0.1, cell * 0.3);

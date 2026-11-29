@@ -1,0 +1,163 @@
+{
+  "id": "gpt-3",
+  "name": "GPT-3",
+  "family": "디코더 트랜스포머",
+  "group": "대형 언어 모델",
+  "org": "OpenAI",
+  "year": 2020,
+  "params": "175B",
+  "summary": "구조는 GPT-2와 같고 크기만 키운 모델입니다. 층은 12개에서 96개로, 차원은 768에서 12,288로 늘었습니다. 구조를 바꾸지 않고 크기만 키워도 능력이 크게 달라진다는 것을 보여 주었습니다. 가장 큰 버전(davinci) 기준입니다.",
+  "graph": [
+    {
+      "id": "tokenizer",
+      "type": "tokenizer",
+      "label": "BPE 토크나이저",
+      "vocab": 50257
+    },
+    {
+      "id": "wte",
+      "type": "embedding",
+      "label": "토큰 임베딩",
+      "vocab": 50257,
+      "dim": 12288
+    },
+    {
+      "id": "wpe",
+      "type": "positional",
+      "label": "위치 임베딩",
+      "maxLen": 2048,
+      "dim": 12288
+    },
+    {
+      "id": "blocks",
+      "type": "repeat",
+      "count": 96,
+      "label": "트랜스포머 블록",
+      "unit": "블록",
+      "body": [
+        {
+          "id": "res1",
+          "type": "residual",
+          "body": [
+            {
+              "id": "ln1",
+              "type": "norm",
+              "variant": "LayerNorm",
+              "dim": 12288
+            },
+            {
+              "id": "attn",
+              "type": "attention",
+              "label": "마스크드 셀프 어텐션",
+              "heads": 96,
+              "dim": 12288,
+              "mask": "causal"
+            }
+          ]
+        },
+        {
+          "id": "res2",
+          "type": "residual",
+          "body": [
+            {
+              "id": "ln2",
+              "type": "norm",
+              "variant": "LayerNorm",
+              "dim": 12288
+            },
+            {
+              "id": "mlp",
+              "type": "mlp",
+              "dim": 12288,
+              "hidden": 49152,
+              "activation": "GELU"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lnf",
+      "type": "norm",
+      "label": "최종 LayerNorm",
+      "variant": "LayerNorm",
+      "dim": 12288
+    },
+    {
+      "id": "unembed",
+      "type": "unembed",
+      "label": "출력 투영",
+      "dim": 12288,
+      "vocab": 50257,
+      "tied": true
+    },
+    {
+      "id": "softmax",
+      "type": "softmax"
+    }
+  ],
+  "examples": [
+    {
+      "id": "fewshot",
+      "title": "예시를 보고 따라 하기",
+      "input": {
+        "kind": "text",
+        "text": "sea otter => loutre de mer, cheese =>",
+        "units": [
+          "sea",
+          " otter",
+          " =>",
+          " loutre",
+          " de",
+          " mer",
+          ",",
+          " cheese",
+          " =>"
+        ]
+      },
+      "output": {
+        "kind": "generate",
+        "readout": "last",
+        "steps": [
+          {
+            "pick": " from",
+            "candidates": [
+              [
+                " from",
+                0.83
+              ],
+              [
+                " fro",
+                0.06
+              ],
+              [
+                " le",
+                0.03
+              ],
+              [
+                " cheese",
+                0.01
+              ]
+            ]
+          },
+          {
+            "pick": "age",
+            "candidates": [
+              [
+                "age",
+                0.97
+              ],
+              [
+                "ages",
+                0.01
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "blocks": "프롬프트 앞부분의 예시(sea otter => loutre de mer)를 보고, 같은 방식으로 cheese를 번역합니다. 따로 학습하지 않고 프롬프트만으로 일을 시키는 방식이 이 모델에서 널리 알려졌습니다."
+      }
+    }
+  ]
+}

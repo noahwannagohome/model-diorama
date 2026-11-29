@@ -72,7 +72,8 @@ function make(spec: NodeSpec, parent: TNode, id: string, labelSuffix = '', thin 
     const node: TNode = { ...base, type: 'repeat', label: spec.label ?? unit, kind: 'transparent', role: 'repeat' };
     const t = thinScale(count);
     for (let i = 0; i < count; i++) {
-      if (body.length === 1) {
+      // 반복할 것이 층 하나면 그 층을 그대로 늘어놓고, 구조 노드(잔차 등)면 블록으로 감싼다
+      if (body.length === 1 && !['residual', 'loop', 'parallel', 'repeat'].includes(body[0].type)) {
         node.children.push(make(body[0], node, `${id}/${body[0].id}#${i + 1}`, ` ${i + 1}`, t));
       } else {
         const instId = `${id}#${i + 1}`;
