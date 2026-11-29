@@ -1,0 +1,52 @@
+{
+  "id": "vit-base",
+  "name": "ViT-B/16",
+  "family": "비전 트랜스포머",
+  "org": "Google",
+  "year": 2020,
+  "params": "86M",
+  "summary": "이미지를 16×16 픽셀 조각으로 잘라 문장의 단어처럼 다루는 트랜스포머입니다. 합성곱 없이 어텐션만으로 이미지를 분류합니다.",
+  "graph": [
+    { "id": "patch", "type": "patchify", "label": "패치 분할 + 투영", "patch": 16, "patches": 196, "cin": 3, "cout": 768, "bias": true,
+      "desc": "224×224 이미지를 16×16 조각 196개로 자르고, 조각마다 768차원 벡터로 바꿉니다." },
+    { "id": "cls", "type": "embedding", "label": "[CLS] 토큰", "params": 768,
+      "desc": "맨 앞에 학습된 벡터 하나를 덧붙입니다. 마지막에 이 자리의 벡터로 이미지 전체를 분류합니다." },
+    { "id": "pos", "type": "positional", "label": "위치 임베딩", "maxLen": 197, "dim": 768 },
+    {
+      "id": "blocks", "type": "repeat", "count": 12, "label": "인코더 블록", "unit": "블록",
+      "body": [
+        { "id": "res1", "type": "residual", "body": [
+          { "id": "ln1", "type": "norm", "variant": "LayerNorm", "dim": 768 },
+          { "id": "attn", "type": "attention", "heads": 12, "dim": 768,
+            "desc": "모든 조각이 서로를 참고합니다. 첫 층부터 이미지의 먼 부분끼리도 정보를 주고받을 수 있습니다." }
+        ]},
+        { "id": "res2", "type": "residual", "body": [
+          { "id": "ln2", "type": "norm", "variant": "LayerNorm", "dim": 768 },
+          { "id": "mlp", "type": "mlp", "dim": 768, "hidden": 3072, "activation": "GELU" }
+        ]}
+      ]
+    },
+    { "id": "lnf", "type": "norm", "label": "최종 LayerNorm", "variant": "LayerNorm", "dim": 768 },
+    { "id": "head", "type": "linear", "label": "분류 헤드", "in": 768, "out": 1000, "footprint": 0.6,
+      "desc": "[CLS] 자리의 벡터를 ImageNet 1,000개 분류의 점수로 바꿉니다." },
+    { "id": "softmax", "type": "softmax", "footprint": 0.6 }
+  ],
+  "examples": [
+    {
+      "id": "cat",
+      "title": "고양이 사진 분류",
+      "input": { "kind": "image", "text": "고양이 사진 (224×224)", "units": ["[CLS]", "조각 1", "조각 2", "조각 3", "조각 4", "조각 5", "조각 6", "조각 7", "조각 8", "조각 9"] },
+      "output": {
+        "kind": "classify",
+        "readout": "first",
+        "steps": [
+          { "pick": "얼룩 고양이", "candidates": [["얼룩 고양이", 0.71], ["호랑이 고양이", 0.14], ["이집트 고양이", 0.08], ["스라소니", 0.02], ["페르시안 고양이", 0.01]] }
+        ]
+      },
+      "notes": {
+        "patch": "실제로는 조각이 196개지만, 화면에는 9개만 그렸습니다.",
+        "blocks": "[CLS] 벡터가 블록을 지날 때마다 여러 조각의 정보를 모읍니다."
+      }
+    }
+  ]
+}
