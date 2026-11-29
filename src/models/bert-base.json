@@ -1,0 +1,57 @@
+{
+  "id": "bert-base",
+  "name": "BERT Base",
+  "family": "인코더 트랜스포머",
+  "org": "Google",
+  "year": 2018,
+  "params": "110M",
+  "summary": "문장 전체를 한꺼번에 양방향으로 읽는 인코더입니다. 가려진 단어를 맞히는 방식으로 학습했고, 문장 이해가 필요한 작업의 바탕 모델로 쓰입니다.",
+  "graph": [
+    { "id": "tokenizer", "type": "tokenizer", "label": "WordPiece 토크나이저", "vocab": 30522 },
+    { "id": "tok", "type": "embedding", "label": "토큰 임베딩", "vocab": 30522, "dim": 768 },
+    { "id": "seg", "type": "embedding", "label": "문장 구분 임베딩", "vocab": 2, "dim": 768,
+      "desc": "토큰이 첫 번째 문장에 속하는지 두 번째 문장에 속하는지 알려주는 벡터를 더합니다." },
+    { "id": "pos", "type": "positional", "label": "위치 임베딩", "maxLen": 512, "dim": 768 },
+    { "id": "embln", "type": "norm", "variant": "LayerNorm", "dim": 768 },
+    {
+      "id": "layers", "type": "repeat", "count": 12, "label": "인코더 층", "unit": "층",
+      "desc": "어텐션 → 더하기 → 정규화, MLP → 더하기 → 정규화 순서입니다. 정규화가 뒤에 오는 Post-LN 구조입니다.",
+      "body": [
+        { "id": "res1", "type": "residual", "body": [
+          { "id": "attn", "type": "attention", "label": "양방향 셀프 어텐션", "heads": 12, "dim": 768,
+            "desc": "각 토큰이 앞뒤 모든 토큰을 참고합니다. 가리는 마스크가 없어서 문장 전체 문맥을 한 번에 봅니다." }
+        ]},
+        { "id": "ln1", "type": "norm", "variant": "LayerNorm", "dim": 768 },
+        { "id": "res2", "type": "residual", "body": [
+          { "id": "mlp", "type": "mlp", "dim": 768, "hidden": 3072, "activation": "GELU" }
+        ]},
+        { "id": "ln2", "type": "norm", "variant": "LayerNorm", "dim": 768 }
+      ]
+    },
+    { "id": "mlm", "type": "group", "label": "MLM 헤드", "desc": "가려진 자리의 벡터를 단어 예측용으로 한 번 더 가공합니다.", "body": [
+      { "id": "dense", "type": "linear", "label": "변환", "in": 768, "out": 768 },
+      { "id": "act", "type": "activation", "activation": "GELU" },
+      { "id": "ln", "type": "norm", "variant": "LayerNorm", "dim": 768 }
+    ]},
+    { "id": "decoder", "type": "unembed", "label": "출력 투영", "dim": 768, "vocab": 30522, "tied": true },
+    { "id": "softmax", "type": "softmax" }
+  ],
+  "examples": [
+    {
+      "id": "mask",
+      "title": "빈칸 채우기",
+      "input": { "kind": "text", "text": "The capital of France is [MASK].", "units": ["[CLS]", "the", "capital", "of", "france", "is", "[MASK]", ".", "[SEP]"], "ids": [101, 1996, 3007, 1997, 2605, 2003, 103, 1012, 102] },
+      "output": {
+        "kind": "fill",
+        "readout": 6,
+        "steps": [
+          { "pick": "paris", "id": 3000, "candidates": [["paris", 0.42], ["lille", 0.07], ["lyon", 0.06], ["marseille", 0.05], ["tours", 0.03]] }
+        ]
+      },
+      "notes": {
+        "layers": "[MASK] 자리의 벡터가 양옆의 'france', 'capital'을 참고하면서 어떤 단어가 들어갈지 좁혀 갑니다.",
+        "mlm": "[MASK] 자리의 벡터만 꺼내 예측에 씁니다."
+      }
+    }
+  ]
+}

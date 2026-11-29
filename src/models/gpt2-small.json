@@ -1,0 +1,68 @@
+{
+  "id": "gpt2-small",
+  "name": "GPT-2 Small",
+  "family": "디코더 트랜스포머",
+  "org": "OpenAI",
+  "year": 2019,
+  "params": "124M",
+  "summary": "앞에 나온 토큰만 보고 다음 토큰을 하나씩 예측하는 언어 모델입니다. 같은 블록 12개를 쌓았고, 각 블록은 어텐션과 MLP 두 부분으로 이루어집니다.",
+  "graph": [
+    { "id": "tokenizer", "type": "tokenizer", "label": "BPE 토크나이저", "vocab": 50257 },
+    { "id": "wte", "type": "embedding", "label": "토큰 임베딩", "vocab": 50257, "dim": 768 },
+    { "id": "wpe", "type": "positional", "label": "위치 임베딩", "maxLen": 1024, "dim": 768 },
+    {
+      "id": "blocks", "type": "repeat", "count": 12, "label": "트랜스포머 블록", "unit": "블록",
+      "desc": "정규화 → 어텐션 → 더하기, 정규화 → MLP → 더하기 순서로 계산합니다. 정규화가 앞에 오는 Pre-LN 구조입니다.",
+      "body": [
+        { "id": "res1", "type": "residual", "body": [
+          { "id": "ln1", "type": "norm", "variant": "LayerNorm", "dim": 768 },
+          { "id": "attn", "type": "attention", "label": "마스크드 셀프 어텐션", "heads": 12, "dim": 768, "mask": "causal",
+            "desc": "각 토큰이 자기보다 앞에 있는 토큰들만 참고해 정보를 가져옵니다. 뒤쪽 토큰은 마스크로 가려 볼 수 없습니다." }
+        ]},
+        { "id": "res2", "type": "residual", "body": [
+          { "id": "ln2", "type": "norm", "variant": "LayerNorm", "dim": 768 },
+          { "id": "mlp", "type": "mlp", "dim": 768, "hidden": 3072, "activation": "GELU" }
+        ]}
+      ]
+    },
+    { "id": "lnf", "type": "norm", "label": "최종 LayerNorm", "variant": "LayerNorm", "dim": 768 },
+    { "id": "unembed", "type": "unembed", "label": "출력 투영 (LM 헤드)", "dim": 768, "vocab": 50257, "tied": true,
+      "desc": "마지막 벡터를 어휘 50,257개 각각의 점수로 바꿉니다. 토큰 임베딩과 같은 가중치를 뒤집어 씁니다." },
+    { "id": "softmax", "type": "softmax" }
+  ],
+  "examples": [
+    {
+      "id": "capital",
+      "title": "수도 이어 쓰기",
+      "input": { "kind": "text", "text": "The capital of France is", "units": ["The", " capital", " of", " France", " is"], "ids": [464, 3139, 286, 4881, 318] },
+      "output": {
+        "kind": "generate",
+        "readout": "last",
+        "steps": [
+          { "pick": " Paris", "id": 6342, "candidates": [[" Paris", 0.46], [" the", 0.12], [" a", 0.05], [" located", 0.04], [" Lyon", 0.02]] },
+          { "pick": ",", "candidates": [[",", 0.38], [".", 0.31], [" and", 0.08], [" which", 0.04], [" where", 0.03]] },
+          { "pick": " the", "candidates": [[" the", 0.29], [" which", 0.17], [" and", 0.11], [" a", 0.09], [" where", 0.05]] },
+          { "pick": " city", "candidates": [[" city", 0.33], [" largest", 0.14], [" home", 0.08], [" capital", 0.07], [" most", 0.05]] }
+        ]
+      },
+      "notes": {
+        "blocks": "블록을 지날 때마다 마지막 토큰 ' is'의 벡터에 앞 토큰들(France, capital)의 정보가 조금씩 쌓입니다.",
+        "unembed": "마지막 토큰 자리의 벡터 하나만 골라 어휘 전체의 점수로 바꿉니다."
+      }
+    },
+    {
+      "id": "story",
+      "title": "이야기 시작",
+      "input": { "kind": "text", "text": "Once upon a time", "units": ["Once", " upon", " a", " time"], "ids": [7454, 2402, 257, 640] },
+      "output": {
+        "kind": "generate",
+        "readout": "last",
+        "steps": [
+          { "pick": ",", "candidates": [[",", 0.71], [" there", 0.09], [" in", 0.04], [" the", 0.03], [".", 0.02]] },
+          { "pick": " there", "candidates": [[" there", 0.34], [" the", 0.13], [" a", 0.11], [" in", 0.07], [" I", 0.05]] },
+          { "pick": " was", "candidates": [[" was", 0.62], [" lived", 0.13], [" were", 0.11], [" existed", 0.02], [" came", 0.02]] }
+        ]
+      }
+    }
+  ]
+}

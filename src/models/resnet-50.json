@@ -1,0 +1,102 @@
+{
+  "id": "resnet-50",
+  "name": "ResNet-50",
+  "family": "합성곱 신경망",
+  "org": "Microsoft Research",
+  "year": 2015,
+  "params": "25.6M",
+  "summary": "층을 건너뛰는 잔차 연결로 깊은 합성곱 신경망을 학습할 수 있게 만든 모델입니다. 위로 갈수록 해상도는 줄고 채널 수는 늘어납니다.",
+  "graph": [
+    { "id": "conv1", "type": "conv", "label": "7×7 합성곱", "kernel": 7, "stride": 2, "cin": 3, "cout": 64, "resolution": "224 → 112" },
+    { "id": "bn1", "type": "norm", "variant": "BatchNorm", "channels": 64 },
+    { "id": "relu1", "type": "activation", "activation": "ReLU" },
+    { "id": "pool1", "type": "pool", "label": "최대 풀링", "kernel": 3, "stride": 2, "resolution": "112 → 56", "footprint": 0.86 },
+    {
+      "id": "stage1", "type": "repeat", "thickness": 1, "count": 3, "label": "1단계 · 56×56", "unit": "병목 블록", "footprint": 0.86,
+      "desc": "1×1로 채널을 줄이고, 3×3으로 패턴을 뽑고, 1×1로 채널을 다시 늘리는 병목 구조입니다.",
+      "body": [
+        { "id": "res", "type": "residual", "body": [
+          { "id": "c1", "type": "conv", "kernel": 1, "cin": 256, "cout": 64 },
+          { "id": "b1", "type": "norm", "variant": "BatchNorm", "channels": 64 },
+          { "id": "r1", "type": "activation", "activation": "ReLU" },
+          { "id": "c2", "type": "conv", "kernel": 3, "cin": 64, "cout": 64 },
+          { "id": "b2", "type": "norm", "variant": "BatchNorm", "channels": 64 },
+          { "id": "r2", "type": "activation", "activation": "ReLU" },
+          { "id": "c3", "type": "conv", "kernel": 1, "cin": 64, "cout": 256 },
+          { "id": "b3", "type": "norm", "variant": "BatchNorm", "channels": 256 }
+        ]},
+        { "id": "relu", "type": "activation", "activation": "ReLU" }
+      ]
+    },
+    {
+      "id": "stage2", "type": "repeat", "thickness": 1.12, "count": 4, "label": "2단계 · 28×28", "unit": "병목 블록", "footprint": 0.7,
+      "body": [
+        { "id": "res", "type": "residual", "body": [
+          { "id": "c1", "type": "conv", "kernel": 1, "cin": 512, "cout": 128 },
+          { "id": "b1", "type": "norm", "variant": "BatchNorm", "channels": 128 },
+          { "id": "r1", "type": "activation", "activation": "ReLU" },
+          { "id": "c2", "type": "conv", "kernel": 3, "cin": 128, "cout": 128 },
+          { "id": "b2", "type": "norm", "variant": "BatchNorm", "channels": 128 },
+          { "id": "r2", "type": "activation", "activation": "ReLU" },
+          { "id": "c3", "type": "conv", "kernel": 1, "cin": 128, "cout": 512 },
+          { "id": "b3", "type": "norm", "variant": "BatchNorm", "channels": 512 }
+        ]},
+        { "id": "relu", "type": "activation", "activation": "ReLU" }
+      ]
+    },
+    {
+      "id": "stage3", "type": "repeat", "thickness": 1.25, "count": 6, "label": "3단계 · 14×14", "unit": "병목 블록", "footprint": 0.56,
+      "body": [
+        { "id": "res", "type": "residual", "body": [
+          { "id": "c1", "type": "conv", "kernel": 1, "cin": 1024, "cout": 256 },
+          { "id": "b1", "type": "norm", "variant": "BatchNorm", "channels": 256 },
+          { "id": "r1", "type": "activation", "activation": "ReLU" },
+          { "id": "c2", "type": "conv", "kernel": 3, "cin": 256, "cout": 256 },
+          { "id": "b2", "type": "norm", "variant": "BatchNorm", "channels": 256 },
+          { "id": "r2", "type": "activation", "activation": "ReLU" },
+          { "id": "c3", "type": "conv", "kernel": 1, "cin": 256, "cout": 1024 },
+          { "id": "b3", "type": "norm", "variant": "BatchNorm", "channels": 1024 }
+        ]},
+        { "id": "relu", "type": "activation", "activation": "ReLU" }
+      ]
+    },
+    {
+      "id": "stage4", "type": "repeat", "thickness": 1.4, "count": 3, "label": "4단계 · 7×7", "unit": "병목 블록", "footprint": 0.44,
+      "body": [
+        { "id": "res", "type": "residual", "body": [
+          { "id": "c1", "type": "conv", "kernel": 1, "cin": 2048, "cout": 512 },
+          { "id": "b1", "type": "norm", "variant": "BatchNorm", "channels": 512 },
+          { "id": "r1", "type": "activation", "activation": "ReLU" },
+          { "id": "c2", "type": "conv", "kernel": 3, "cin": 512, "cout": 512 },
+          { "id": "b2", "type": "norm", "variant": "BatchNorm", "channels": 512 },
+          { "id": "r2", "type": "activation", "activation": "ReLU" },
+          { "id": "c3", "type": "conv", "kernel": 1, "cin": 512, "cout": 2048 },
+          { "id": "b3", "type": "norm", "variant": "BatchNorm", "channels": 2048 }
+        ]},
+        { "id": "relu", "type": "activation", "activation": "ReLU" }
+      ]
+    },
+    { "id": "avgpool", "type": "pool", "label": "전역 평균 풀링", "resolution": "7×7 → 1×1", "footprint": 0.32,
+      "desc": "7×7 특징 맵을 채널별 평균 하나로 줄여 2,048차원 벡터를 만듭니다." },
+    { "id": "fc", "type": "linear", "label": "완전 연결 층", "in": 2048, "out": 1000, "footprint": 0.32 },
+    { "id": "softmax", "type": "softmax", "footprint": 0.32 }
+  ],
+  "examples": [
+    {
+      "id": "dog",
+      "title": "강아지 사진 분류",
+      "input": { "kind": "image", "text": "강아지 사진 (224×224)", "units": ["R", "G", "B"] },
+      "output": {
+        "kind": "classify",
+        "readout": "pooled",
+        "steps": [
+          { "pick": "골든 리트리버", "candidates": [["골든 리트리버", 0.83], ["래브라도 리트리버", 0.09], ["쿠바스", 0.02], ["코커 스패니얼", 0.02], ["그레이트 피레니즈", 0.01]] }
+        ]
+      },
+      "notes": {
+        "conv1": "색 채널 3장으로 들어온 이미지가 64장의 특징 맵으로 바뀝니다. 화면의 세 줄기는 입력 채널을 나타낸 것입니다.",
+        "stage4": "해상도는 7×7까지 줄었지만 채널은 2,048개로 늘어, 위치보다 '무엇인지'에 대한 정보가 많아집니다."
+      }
+    }
+  ]
+}

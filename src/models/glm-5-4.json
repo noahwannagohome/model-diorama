@@ -1,0 +1,99 @@
+{
+  "id": "glm-5-4",
+  "name": "GLM-5.4",
+  "family": "순환 트랜스포머 (MoE)",
+  "org": "Z.ai",
+  "year": 2026,
+  "params": "약 750B",
+  "summary": "78개 층 가운데 중간 28개를 같은 가중치로 두 번 통과시키는 순환 트랜스포머입니다. 가중치와 설정 파일이 아직 공개되지 않아, 층 구성은 발표 내용을 정리한 2차 자료 기준이고 차원·헤드·전문가 수는 기반 모델인 GLM-5 계열의 값입니다.",
+  "graph": [
+    { "id": "tokenizer", "type": "tokenizer", "vocab": 154880 },
+    { "id": "embed", "type": "embedding", "label": "토큰 임베딩", "vocab": 154880, "dModel": 6144 },
+    {
+      "id": "dense", "type": "repeat", "count": 3, "label": "밀집 층", "unit": "밀집 층",
+      "desc": "맨 앞 3개 층은 전문가를 나누지 않은 보통의 피드포워드 망을 씁니다.",
+      "body": [
+        { "id": "res1", "type": "residual", "body": [
+          { "id": "n1", "type": "norm", "label": "정규화" },
+          { "id": "attn", "type": "attention", "label": "희소 셀프 어텐션", "heads": 64, "dModel": 6144, "mask": "causal",
+            "desc": "앞선 토큰 전부가 아니라 골라낸 일부만 참고합니다." }
+        ]},
+        { "id": "res2", "type": "residual", "body": [
+          { "id": "n2", "type": "norm", "label": "정규화" },
+          { "id": "ffn", "type": "mlp", "label": "피드포워드", "hidden": 12288, "dModel": 6144 }
+        ]}
+      ]
+    },
+    {
+      "id": "pre", "type": "repeat", "count": 23, "label": "앞 구간 · 한 번 통과", "unit": "앞 층",
+      "body": [
+        { "id": "res1", "type": "residual", "body": [
+          { "id": "n1", "type": "norm", "label": "정규화" },
+          { "id": "attn", "type": "attention", "label": "희소 셀프 어텐션", "heads": 64, "dModel": 6144, "mask": "causal",
+            "desc": "앞선 토큰 전부가 아니라 골라낸 일부만 참고합니다." }
+        ]},
+        { "id": "res2", "type": "residual", "body": [
+          { "id": "n2", "type": "norm", "label": "정규화" },
+          { "id": "moe", "type": "moe", "experts": 256, "active": 8, "sharedExperts": 1, "expertHidden": 2048 }
+        ]}
+      ]
+    },
+    {
+      "id": "loop", "type": "loop", "count": 2, "label": "순환 구간",
+      "body": [
+        {
+          "id": "core", "type": "repeat", "count": 28, "label": "순환 층", "unit": "순환 층",
+          "desc": "27번째부터 54번째까지의 층입니다. 끝까지 간 뒤 처음으로 돌아가 같은 가중치로 한 번 더 계산합니다.",
+          "body": [
+            { "id": "res1", "type": "residual", "body": [
+              { "id": "n1", "type": "norm", "label": "정규화" },
+              { "id": "attn", "type": "attention", "label": "희소 셀프 어텐션", "heads": 64, "dModel": 6144, "mask": "causal",
+                "desc": "앞선 토큰 전부가 아니라 골라낸 일부만 참고합니다. 두 번째 통과에서는 첫 통과에서 고른 토큰을 다시 씁니다." }
+            ]},
+            { "id": "res2", "type": "residual", "body": [
+              { "id": "n2", "type": "norm", "label": "정규화" },
+              { "id": "moe", "type": "moe", "experts": 256, "active": 8, "sharedExperts": 1, "expertHidden": 2048 }
+            ]}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "post", "type": "repeat", "count": 24, "label": "뒤 구간 · 한 번 통과", "unit": "뒤 층",
+      "body": [
+        { "id": "res1", "type": "residual", "body": [
+          { "id": "n1", "type": "norm", "label": "정규화" },
+          { "id": "attn", "type": "attention", "label": "희소 셀프 어텐션", "heads": 64, "dModel": 6144, "mask": "causal",
+            "desc": "앞선 토큰 전부가 아니라 골라낸 일부만 참고합니다." }
+        ]},
+        { "id": "res2", "type": "residual", "body": [
+          { "id": "n2", "type": "norm", "label": "정규화" },
+          { "id": "moe", "type": "moe", "experts": 256, "active": 8, "sharedExperts": 1, "expertHidden": 2048 }
+        ]}
+      ]
+    },
+    { "id": "normf", "type": "norm", "label": "최종 정규화" },
+    { "id": "unembed", "type": "unembed", "label": "출력 투영", "dModel": 6144, "vocab": 154880 },
+    { "id": "softmax", "type": "softmax" }
+  ],
+  "examples": [
+    {
+      "id": "sky",
+      "title": "질문에 답하기",
+      "input": { "kind": "text", "text": "하늘은 왜 파란가요?", "units": ["하늘", "은", " 왜", " 파란", "가요", "?"] },
+      "output": {
+        "kind": "generate",
+        "readout": "last",
+        "steps": [
+          { "pick": " 햇빛", "candidates": [[" 햇빛", 0.52], [" 하늘", 0.21], [" 그", 0.08], [" 빛", 0.06], [" 대기", 0.04]] },
+          { "pick": "이", "candidates": [["이", 0.74], ["은", 0.15], ["의", 0.05], ["에", 0.02], [" 속", 0.01]] },
+          { "pick": " 공기", "candidates": [[" 공기", 0.48], [" 대기", 0.33], [" 지구", 0.07], [" 하늘", 0.04], [" 분자", 0.03]] }
+        ]
+      },
+      "notes": {
+        "loop": "순환 구간의 28개 층입니다. 끝까지 지나간 뒤 아래 화살표를 따라 처음으로 돌아가, 같은 가중치로 한 번 더 지나갑니다.",
+        "dense": "맨 앞 3개 층은 전문가를 나누지 않은 피드포워드 망을 씁니다."
+      }
+    }
+  ]
+}

@@ -1,0 +1,184 @@
+# 모델 아틀라스
+
+신경망 모델의 구조를 3D·2D로 살펴보고, 모델을 돌리는 데 쓰이는 기술 용어를 그림으로 정리한 웹앱입니다.
+서버 없이 정적 파일로만 동작합니다 (Vite + React + TypeScript + three.js).
+
+- **모델 구조 탭**: 모델을 고르면 층을 판으로 늘어놓은 구조도가 나옵니다. 확대하면 안쪽이 열리고, 예시 입력이 층을 지나 결과가 나오는 과정을 재생합니다.
+- **세부 기술 탭**: 구조·양자화·병렬 처리·서빙·지표·생성 설정 용어를 각각 움직이는 그림으로 보여줍니다.
+
+화면에 나오는 벡터 숫자, 행렬 무늬, 후보 확률은 모두 화면용 예시입니다. 실제 추론은 하지 않습니다.
+
+## 명령
+
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+```bash
+npm run typecheck
+```
+
+```bash
+npm run build
+```
+
+`main` 브랜치에 올리면 `.github/workflows/pages.yml`이 빌드해서 GitHub Pages에 배포합니다.
+
+## 작업별로 볼 파일
+
+고칠 내용에 해당하는 줄의 파일만 열면 됩니다. 큰 파일은 전체를 읽지 말고 함수 이름으로 찾아 그 부분만 읽으세요.
+
+| 하려는 일 | 볼 파일 | 찾을 이름 |
+|---|---|---|
+| 모델 추가·수정 | `src/models/*.json` | 아래 "스펙 양식" |
+| 스펙에 새 필드 추가 | `src/spec/schema.ts` | `NodeSpec`, `nodeSchema` |
+| 레이어 종류·색·설명·두께·수식 | `src/spec/registry.ts` | `LAYER_TYPES`, `SYSTEMS`, `OPS`, `dimsOf`, `ownParams` |
+| 판의 배치·간격·크기 | `src/layout/layout.ts` | `buildTree`, `computeLayout`, 상수 `H0 D0 GAP PAD` |
+| 판의 모양·행렬 무늬·앞면 글씨 | `src/three/slabs.ts` | `buildSlab`, `faceTexture` |
+| 카메라·펼치기·이름표·2D 보기 | `src/three/ModelView.ts` | `setFocus`, `autoFocus`, `flyToBox`, `updateLabels`, `setFlat` |
+| 잔차·순환 화살표 | `src/three/ModelView.ts` | `updateLinks` |
+| 재생(속도·줄기·숫자·이름표) | `src/three/Flow.ts` | 생성자의 `durs`/`lead`, `render`, `valueAt`, `makeValues` |
+| 재생 패널·설명 패널·상단 바 | `src/ui/Viewer.tsx` | `FlowBar`, `ValueView`, `Inspector` |
+| 첫 화면·탭·모델 카드 | `src/ui/Gallery.tsx`, `src/three/Mini.ts` | `Gallery`, `MiniGallery` |
+| 세부 기술 항목·분류 | `src/ui/Techniques.tsx` | `GROUPS`(항목 글), `TAXONOMY`(분류) |
+| 세부 기술 그림 | `src/ui/Techniques.tsx`, `src/ui/tech/more.tsx` | 그림 컴포넌트 이름 (`MoE`, `DSA`, …) |
+| 그림 공통 도구 | `src/ui/tech/kit.tsx` | `Svg`, `Txt`, `Rect`, `Line`, `Gpu`, `useClock` |
+| 스타일 | `src/styles.css` | 구역 주석 (`/* ───── 뷰어 ───── */` 등) |
+| 주소(해시) 처리, 내 모델 저장 | `src/ui/App.tsx`, `src/spec/load.ts` | `readHash`, `loadMine` |
+
+## 코드 지도
+
+```
+src/
+  main.tsx              진입점
+  styles.css            전체 스타일 (1,300줄. 구역 주석으로 나뉨)
+  models/*.json         모델 스펙. 파일을 넣으면 갤러리에 자동으로 뜸
+  spec/
+    schema.ts           스펙 양식(zod) 검증과 타입
+    registry.ts         레이어 종류 목록: 이름, 계통(색), 두께, 설명, 기본 내부 구조, 수식
+    load.ts             모델 파일 읽기, 브라우저에 저장한 "내 모델"
+  layout/
+    layout.ts           스펙 → 트리(TNode) → 배치(Box)
+  three/
+    slabs.ts            판 하나의 3D 물체와 면 그림
+    ModelView.ts        뷰어 본체 (900줄): 장면, 카메라, 펼치기, 이름표, 화살표
+    Flow.ts             재생 (600줄): 시간 t → 장면
+    Mini.ts             갤러리 카드의 미니어처
+  ui/
+    App.tsx             해시로 화면 고르기
+    Gallery.tsx         첫 화면과 탭
+    Viewer.tsx          모델 화면의 패널들 (650줄)
+    ImportDialog.tsx    스펙 붙여 넣기
+    Techniques.tsx      세부 기술 탭: 그림 20개 + 항목 글 + 분류 (950줄)
+    tech/kit.tsx        세부 기술 그림의 공통 도구
+    tech/more.tsx       세부 기술 그림 30개 (850줄)
+scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들기 (`npm run artifact`)
+```
+
+## 알아야 할 구조
+
+**좌표.** 데이터는 왼쪽에서 오른쪽(+X)으로 흐릅니다. 판은 X로 얇고(두께), Y로 서 있고(H), Z로 깊습니다(D). 배치에서 `u`는 X 위치, `len`은 X 길이입니다.
+
+**트리 노드(`TNode.kind`).**
+- `leaf`: 더 펼칠 것이 없는 층
+- `container`: 펼치면 안쪽이 보이는 것 (블록, 어텐션, MLP 등)
+- `transparent`: 자기 모양 없이 자식만 늘어놓는 구조 노드 (`repeat`, `residual`, `loop`, 루트)
+
+**펼치기.** `ModelView.expanded`에 든 container만 열립니다. 열린 container는 껍데기(`shell`), 나머지는 판(`slab`)으로 그립니다. `setFocus(node)`가 그 노드와 조상을 열고, `autoFocus`가 확대 정도를 보고 저절로 열고 닫습니다. 배치가 바뀌면 `relayout`이 목표 위치만 바꾸고, 매 프레임 `updateVisuals`가 그쪽으로 움직입니다.
+
+**재생.** `Flow`의 장면은 시간 `t`의 순수 함수입니다(`render(t)`). 그래서 재생 막대를 아무 데로 옮겨도 같은 장면이 나옵니다. 단계 목록은 `stagesOf(root)`(아무것도 펼치지 않았을 때 보이는 순서)이고, `loop`는 같은 단계를 여러 번 넣습니다. 표현은 문장 → 토큰 번호 → 벡터 → 점수 → 확률 순으로 바뀌며, 바뀌는 지점은 `iTok`, `iVec`, `iLogit`, `iProb`입니다.
+
+**2D 보기.** 카메라를 따로 두지 않고, 화각을 아주 좁혀 정면에서 멀리 보는 방식입니다(`setFlat`). 그래서 나머지 코드는 3D와 같습니다.
+
+**주소.** `#모델id`는 모델 화면, `#tech`는 세부 기술 탭, 해시가 없으면 모델 구조 탭입니다. 단순한 `#이름`만 씁니다.
+
+## 스펙 양식
+
+`src/models/`에 JSON 파일을 하나 넣으면 갤러리에 나타납니다. 양식이 틀리면 갤러리 아래에 어디가 틀렸는지 표시됩니다.
+화면의 "스펙으로 모델 추가"에 JSON을 붙여 넣어 바로 확인할 수도 있습니다(그 브라우저에만 저장).
+
+```json
+{
+  "id": "my-model",
+  "name": "내 모델",
+  "family": "디코더 트랜스포머",
+  "org": "만든 곳",
+  "year": 2024,
+  "params": "10M",
+  "summary": "한두 문장 소개",
+  "graph": [],
+  "examples": []
+}
+```
+
+### 노드
+
+`graph`는 입력에서 출력 방향(왼쪽에서 오른쪽)으로 늘어서는 노드 목록입니다.
+
+| 필드 | 설명 |
+|---|---|
+| `id` | 같은 목록 안에서 겹치지 않는 이름 (영문·숫자·`-`·`_`) |
+| `type` | 레이어 종류 또는 구조 종류 |
+| `label`, `desc` | 화면에 보일 이름과 설명 (없으면 종류의 기본값) |
+| `footprint` | 판 면의 크기 배율. 하위 노드에 상속 (CNN의 해상도 감소 표현용) |
+| `thickness` | 판 두께 배율. 하위 노드에 상속 (CNN의 채널 증가 표현용) |
+| `detail` | 펼쳤을 때 보일 안쪽 노드 목록. `attention`, `mlp`, `moe`는 없어도 기본 구조가 들어감 |
+| `params` | 파라미터 수 직접 지정 (없으면 속성으로 계산) |
+| 그 밖 | `heads`, `dim`, `hidden`, `kernel` 등 속성은 그대로 적으면 설명 패널과 판 앞면에 표시 |
+
+구조 종류:
+
+- `repeat`: `count`번 반복. `body`에 반복할 노드, `unit`에 반복 단위 이름.
+- `residual`: `body`를 감싸는 잔차 연결. 위로 넘어가는 화살표와 ⊕ 가 자동으로 붙음.
+- `loop`: `body`를 같은 가중치로 `count`번 통과. 아래로 되돌아가는 화살표가 붙고, 재생할 때도 그만큼 다시 지나감.
+- `group`: `body`를 하나로 묶어 펼칠 수 있는 묶음.
+
+레이어 종류: `tokenizer` `embedding` `positional` `patchify` `attention` `mlp` `moe` `norm` `conv` `pool`
+`linear` `unembed` `activation` `dropout` `softmax` `input` `output`.
+목록에 없는 종류를 적어도 기본 모양으로 그려집니다.
+
+### 흐름 예시
+
+```json
+{
+  "id": "capital",
+  "title": "수도 이어 쓰기",
+  "input": { "kind": "text", "text": "The capital of France is", "units": ["The", " capital", " of", " France", " is"], "ids": [464, 3139, 286, 4881, 318] },
+  "output": {
+    "kind": "generate",
+    "readout": "last",
+    "steps": [
+      { "pick": " Paris", "id": 6342, "candidates": [[" Paris", 0.46], [" the", 0.12]] }
+    ]
+  },
+  "notes": { "blocks": "이 단계에서 보여줄 설명 (키는 최상위 노드 id)" }
+}
+```
+
+- `input.units`: 층을 지나갈 줄기 하나하나(토큰, 이미지 조각 등). 최대 24개.
+- `input.ids`: 토큰 번호(선택). 없으면 화면용 임의 번호를 씁니다.
+- `output.kind`: `generate`(고른 토큰을 붙이고 다시 통과), `classify`, `fill`.
+- `output.readout`: 결과를 읽는 줄기. `last`, `first`, `pooled`(전부), 또는 순번.
+- `output.steps`: 통과 한 번마다 고른 값과 후보 확률(작성자가 적는 예시 값).
+
+## 세부 기술 항목 추가하기
+
+1. 그림 컴포넌트를 `src/ui/tech/more.tsx`에 만듭니다. `({ t }: { t: number })`를 받아 `<Svg>`(320×170)를 돌려줍니다. `t`는 초 단위 시간입니다.
+2. `src/ui/Techniques.tsx`의 `GROUPS` 중 아무 묶음에 항목(`id`, `term`, `name`, `keys`, `desc`, `render`)을 더합니다.
+3. 같은 파일의 `TAXONOMY`에서 알맞은 작은 분류의 `ids`에 그 `id`를 넣습니다. 여기에 넣지 않으면 화면에 나오지 않습니다.
+
+## 함정
+
+- **캔버스 재사용 금지.** `MiniGallery`와 `ModelView`는 정리할 때 3D 컨텍스트를 버립니다. 같은 `<canvas>`로 다시 만들면 빈 화면이 됩니다. 탭을 오갈 때 캔버스를 새로 만드는 이유입니다(`Gallery.tsx`).
+- **시간은 0 이상으로.** `useClock`의 첫 프레임 시간이 음수가 될 수 있어 0으로 막아 둡니다. 그림에서 `배열[floor(t) % n]` 같은 식이 깨지지 않게 하기 위해서입니다.
+- **글꼴이 늦게 오면** 판 앞면 글씨를 다시 그립니다(`ModelView` 생성자의 `document.fonts.load`).
+- **Artifact 게시용 페이지**는 `<head>` 없이 조각으로 만들어야 해서 `scripts/make-artifact.mjs`가 따로 있습니다. GitHub Pages는 `dist/`를 그대로 씁니다.
+
+## 아직 없는 것
+
+- 갈래가 나뉘는 구조(인코더-디코더, U-Net, Inception)는 양식에 없습니다. 지금은 한 줄로 이어지는 구조와 잔차 연결, 반복, 순환만 표현합니다.
+- GLM-5.4 스펙은 가중치와 설정 파일이 공개되기 전의 2차 자료 기준입니다. 공개되면 `src/models/glm-5-4.json`의 숫자를 고쳐야 합니다.
