@@ -341,7 +341,10 @@ function ValueView(props: { value: FlowValue; sizes: { dim?: number; vocab?: num
             </span>
           ))}
         </div>
-        <p className="val-note">어휘 사전{sizes.vocab ? `(${fmt(sizes.vocab)}개)` : ''}에서 각 조각이 몇 번째인지입니다.</p>
+        <p className="val-note">
+          어휘 사전{sizes.vocab ? `(${fmt(sizes.vocab)}개)` : ''}에서 각 조각이 몇 번째인지입니다.
+          {value.made ? ' 여기 번호는 화면용으로 만든 예시입니다.' : ''}
+        </p>
       </>
     );
   if (value.kind === 'vector')
@@ -389,9 +392,10 @@ const REVEAL_TEXT = {
   generate: '마지막 토큰 자리의 확률에서 다음 토큰 하나를 고릅니다. 고른 토큰은 입력 뒤에 붙습니다.',
   classify: '확률이 가장 높은 분류가 답이 됩니다.',
   fill: '가려진 자리의 확률에서 가장 그럴듯한 단어를 고릅니다.',
+  reconstruct: '잠재 벡터에서 원래 입력과 닮은 것을 다시 만들어 냅니다.',
 } as const;
 
-const OUTPUT_TITLE = { generate: '다음 토큰 후보', classify: '분류 결과', fill: '빈칸 후보' } as const;
+const OUTPUT_TITLE = { generate: '다음 토큰 후보', classify: '분류 결과', fill: '빈칸 후보', reconstruct: '복원 결과' } as const;
 
 function FlowBar({ view, model, layer }: { view: ModelView; model: ModelSpec; layer: HTMLElement }) {
   const examples = model.examples ?? [];

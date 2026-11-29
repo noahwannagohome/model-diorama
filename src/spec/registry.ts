@@ -175,6 +175,27 @@ export const LAYER_TYPES: Record<string, LayerType> = {
     desc: '각자 다른 것을 배운 피드포워드 망들입니다.',
     flow: '고른 전문가들이 표현을 가공합니다.',
   },
+  flatten: {
+    label: '펼치기',
+    system: 'op',
+    thick: 0.3,
+    desc: '여러 차원으로 놓인 숫자를 한 줄로 폅니다. 학습되는 가중치는 없습니다.',
+    flow: '숫자를 한 줄로 폅니다.',
+  },
+  sample: {
+    label: '샘플링',
+    system: 'op',
+    thick: 0.5,
+    desc: '평균과 분산으로 정해지는 분포에서 값을 하나 뽑습니다.',
+    flow: '분포에서 잠재 벡터를 하나 뽑습니다.',
+  },
+  lrn: {
+    label: '국소 응답 정규화 (LRN)',
+    system: 'norm',
+    thick: 0.26,
+    desc: '이웃한 채널의 값으로 나눠, 유독 큰 값이 주변을 누르게 합니다. 학습되는 가중치가 없고, 이후 모델에서는 거의 쓰이지 않습니다.',
+    flow: '이웃 채널끼리 크기를 견줘 조정합니다.',
+  },
   norm: {
     label: '정규화',
     system: 'norm',
@@ -304,6 +325,8 @@ export const ATTR_LABELS: Record<string, string> = {
   resolution: '해상도',
   count: '개수',
   dModel: '차원',
+  kvHeads: 'K·V 헤드 수',
+  bias: '편향',
   experts: '전문가 수',
   active: '토큰당 사용',
   expertHidden: '전문가 은닉 차원',
@@ -353,6 +376,9 @@ export function ownParams(spec: NodeSpec): number | undefined {
       return k && g('cin') && g('cout') ? k * k * g('cin')! * g('cout')! + (spec.bias ? g('cout')! : 0) : undefined;
     }
     case 'tokenizer':
+    case 'flatten':
+    case 'sample':
+    case 'lrn':
     case 'pool':
     case 'activation':
     case 'add':
@@ -432,6 +458,9 @@ export const OPS: Record<string, string> = {
   activation: 'y = f(x)',
   add: 'x = x + (방금 계산한 값)',
   dropout: '추론 때는 그대로 통과',
+  flatten: '격자 → 한 줄',
+  sample: 'z = 평균 + 표준편차 × 무작위 값',
+  lrn: 'x = x ÷ (이웃 채널 값의 크기)',
   softmax: 'p = exp(점수) / Σ exp(점수)',
   output: '결과',
 };

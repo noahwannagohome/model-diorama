@@ -2,6 +2,7 @@
   "id": "vit-base",
   "name": "ViT-B/16",
   "family": "비전 트랜스포머",
+  "group": "트랜스포머",
   "org": "Google",
   "year": 2020,
   "params": "86M",

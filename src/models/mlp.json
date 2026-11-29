@@ -1,0 +1,37 @@
+{
+  "id": "mlp",
+  "name": "다층 퍼셉트론",
+  "family": "완전 연결 신경망",
+  "group": "기초",
+  "org": "교과서 예시",
+  "year": 1986,
+  "params": "약 11만",
+  "summary": "층마다 모든 입력을 모든 출력에 잇는 가장 기본적인 신경망입니다. 1986년 역전파 학습법이 알려지며 널리 쓰이기 시작했습니다. 특정 논문의 모델이 아니라, 손글씨 숫자(28×28)를 분류하는 교과서식 구성입니다.",
+  "graph": [
+    { "id": "flatten", "type": "flatten", "label": "펼치기", "desc": "28×28 이미지를 숫자 784개 한 줄로 폅니다.", "out": 784 },
+    { "id": "fc1", "type": "linear", "label": "완전 연결 층 1", "in": 784, "out": 128, "footprint": 0.85 },
+    { "id": "a1", "type": "activation", "activation": "ReLU", "footprint": 0.85 },
+    { "id": "fc2", "type": "linear", "label": "완전 연결 층 2", "in": 128, "out": 64, "footprint": 0.65 },
+    { "id": "a2", "type": "activation", "activation": "ReLU", "footprint": 0.65 },
+    { "id": "fc3", "type": "linear", "label": "출력층", "in": 64, "out": 10, "footprint": 0.45,
+      "desc": "숫자 0부터 9까지 열 가지 각각의 점수를 냅니다." },
+    { "id": "softmax", "type": "softmax", "footprint": 0.45 }
+  ],
+  "examples": [
+    {
+      "id": "digit",
+      "title": "손글씨 숫자 분류",
+      "input": { "kind": "image", "text": "손글씨 숫자 '7' (28×28)", "units": ["픽셀 784개"] },
+      "output": {
+        "kind": "classify",
+        "readout": "pooled",
+        "steps": [
+          { "pick": "7", "candidates": [["7", 0.93], ["1", 0.03], ["9", 0.02], ["2", 0.01], ["3", 0.01]] }
+        ]
+      },
+      "notes": {
+        "fc1": "숫자 784개에 가중치 행렬을 곱해 128개로 줄입니다. 이 행렬의 값이 학습으로 정해집니다."
+      }
+    }
+  ]
+}

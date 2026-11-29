@@ -40,7 +40,7 @@ export interface ExampleSpec {
   title: string;
   input: { kind: 'text' | 'image'; text?: string; units: string[]; /** 토큰 번호 (없으면 화면용 임의 번호) */ ids?: number[] };
   output: {
-    kind: 'generate' | 'classify' | 'fill';
+    kind: 'generate' | 'classify' | 'fill' | 'reconstruct';
     /** 어느 흐름에서 결과를 읽는지: 마지막 / 첫 번째 / 전체 평균 / n번째 */
     readout?: 'last' | 'first' | 'pooled' | number;
     steps: ExampleStep[];
@@ -53,6 +53,8 @@ export interface ModelSpec {
   id: string;
   name: string;
   family?: string;
+  /** 갤러리에서 고르는 묶음 (예: CNN, 트랜스포머) */
+  group?: string;
   org?: string;
   year?: number;
   params?: string;
@@ -121,7 +123,7 @@ const exampleSchema = z.object({
     ids: z.array(z.number().int().nonnegative()).optional(),
   }),
   output: z.object({
-    kind: z.enum(['generate', 'classify', 'fill']),
+    kind: z.enum(['generate', 'classify', 'fill', 'reconstruct']),
     readout: z.union([z.enum(['last', 'first', 'pooled']), z.number().int().min(0)]).optional(),
     steps: z.array(stepSchema).min(1).max(12),
   }),
@@ -136,6 +138,7 @@ const modelSchema = z
       .refine((v) => !RESERVED.includes(v) && !v.startsWith('comment-'), '사용할 수 없는 id입니다'),
     name: z.string().min(1),
     family: z.string().optional(),
+    group: z.string().optional(),
     org: z.string().optional(),
     year: z.number().int().optional(),
     params: z.string().optional(),

@@ -2,6 +2,7 @@
   "id": "gpt2-small",
   "name": "GPT-2 Small",
   "family": "디코더 트랜스포머",
+  "group": "트랜스포머",
   "org": "OpenAI",
   "year": 2019,
   "params": "124M",

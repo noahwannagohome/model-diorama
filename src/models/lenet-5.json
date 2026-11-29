@@ -1,0 +1,45 @@
+{
+  "id": "lenet-5",
+  "name": "LeNet-5",
+  "family": "합성곱 신경망",
+  "group": "CNN",
+  "org": "AT&T Bell Labs",
+  "year": 1998,
+  "params": "약 6만",
+  "summary": "합성곱과 크기 줄이기를 번갈아 쌓고 끝에 완전 연결 층을 붙인, 합성곱 신경망의 원형입니다. 수표의 손글씨 숫자를 읽는 데 쓰였습니다.",
+  "graph": [
+    { "id": "c1", "type": "conv", "label": "C1 · 5×5 합성곱", "kernel": 5, "cin": 1, "cout": 6, "bias": true, "resolution": "32 → 28" },
+    { "id": "t1", "type": "activation", "activation": "tanh" },
+    { "id": "s2", "type": "pool", "label": "S2 · 크기 줄이기", "kernel": 2, "stride": 2, "resolution": "28 → 14", "footprint": 0.72, "params": 12,
+      "desc": "2×2 칸의 평균에 학습되는 계수를 곱합니다. 요즘의 풀링과 달리 가중치가 조금 있습니다." },
+    { "id": "c3", "type": "conv", "label": "C3 · 5×5 합성곱", "kernel": 5, "cin": 6, "cout": 16, "resolution": "14 → 10", "footprint": 0.6, "thickness": 1.2, "params": 1516,
+      "desc": "앞 층의 6장을 전부 쓰지 않고 일부씩만 골라 잇는 연결표를 썼습니다." },
+    { "id": "t3", "type": "activation", "activation": "tanh", "footprint": 0.6 },
+    { "id": "s4", "type": "pool", "label": "S4 · 크기 줄이기", "kernel": 2, "stride": 2, "resolution": "10 → 5", "footprint": 0.45, "params": 32 },
+    { "id": "c5", "type": "conv", "label": "C5 · 5×5 합성곱", "kernel": 5, "cin": 16, "cout": 120, "bias": true, "resolution": "5 → 1", "footprint": 0.32, "thickness": 1.5,
+      "desc": "5×5 입력을 5×5 필터로 훑어 1×1이 되므로, 사실상 완전 연결 층입니다." },
+    { "id": "t5", "type": "activation", "activation": "tanh", "footprint": 0.32 },
+    { "id": "f6", "type": "linear", "label": "F6 · 완전 연결 층", "in": 120, "out": 84, "footprint": 0.32 },
+    { "id": "t6", "type": "activation", "activation": "tanh", "footprint": 0.32 },
+    { "id": "out", "type": "linear", "label": "출력층", "in": 84, "out": 10, "footprint": 0.26, "params": 840,
+      "desc": "원 논문은 여기에 RBF 유닛을 썼습니다. 요즘 구현은 보통 완전 연결 층과 소프트맥스로 바꿉니다." }
+  ],
+  "examples": [
+    {
+      "id": "digit",
+      "title": "손글씨 숫자 분류",
+      "input": { "kind": "image", "text": "손글씨 숫자 '4' (32×32)", "units": ["이미지 1장"] },
+      "output": {
+        "kind": "classify",
+        "readout": "pooled",
+        "steps": [
+          { "pick": "4", "candidates": [["4", 0.96], ["9", 0.02], ["1", 0.01], ["7", 0.01]] }
+        ]
+      },
+      "notes": {
+        "c1": "5×5 필터 6개가 이미지를 훑어 특징 맵 6장을 만듭니다.",
+        "c5": "여기서 위치 정보가 사라지고 120개 숫자만 남습니다."
+      }
+    }
+  ]
+}

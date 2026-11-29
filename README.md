@@ -43,7 +43,7 @@ npm run build
 | 잔차·순환 화살표 | `src/three/ModelView.ts` | `updateLinks` |
 | 재생(속도·줄기·숫자·이름표) | `src/three/Flow.ts` | 생성자의 `durs`/`lead`, `render`, `valueAt`, `makeValues` |
 | 재생 패널·설명 패널·상단 바 | `src/ui/Viewer.tsx` | `FlowBar`, `ValueView`, `Inspector` |
-| 첫 화면·탭·모델 카드 | `src/ui/Gallery.tsx`, `src/three/Mini.ts` | `Gallery`, `MiniGallery` |
+| 첫 화면·탭·모델 카드·시기 구역 | `src/ui/Gallery.tsx`, `src/three/Mini.ts` | `Gallery`, `ERAS`, `MiniGallery` |
 | 세부 기술 항목·분류 | `src/ui/Techniques.tsx` | `GROUPS`(항목 글), `TAXONOMY`(분류) |
 | 세부 기술 그림 | `src/ui/Techniques.tsx`, `src/ui/tech/more.tsx` | 그림 컴포넌트 이름 (`MoE`, `DSA`, …) |
 | 그림 공통 도구 | `src/ui/tech/kit.tsx` | `Svg`, `Txt`, `Rect`, `Line`, `Gpu`, `useClock` |
@@ -106,6 +106,7 @@ scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들
   "id": "my-model",
   "name": "내 모델",
   "family": "디코더 트랜스포머",
+  "group": "트랜스포머",
   "org": "만든 곳",
   "year": 2024,
   "params": "10M",
@@ -114,6 +115,8 @@ scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들
   "examples": []
 }
 ```
+
+`group`은 갤러리의 묶음 필터에 쓰이고, `year`에 따라 시기별 구역에 놓입니다.
 
 ### 노드
 
@@ -137,8 +140,8 @@ scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들
 - `loop`: `body`를 같은 가중치로 `count`번 통과. 아래로 되돌아가는 화살표가 붙고, 재생할 때도 그만큼 다시 지나감.
 - `group`: `body`를 하나로 묶어 펼칠 수 있는 묶음.
 
-레이어 종류: `tokenizer` `embedding` `positional` `patchify` `attention` `mlp` `moe` `norm` `conv` `pool`
-`linear` `unembed` `activation` `dropout` `softmax` `input` `output`.
+레이어 종류: `tokenizer` `embedding` `positional` `patchify` `attention` `mlp` `moe` `norm` `lrn` `conv` `pool`
+`linear` `unembed` `activation` `dropout` `flatten` `sample` `softmax` `input` `output`.
 목록에 없는 종류를 적어도 기본 모양으로 그려집니다.
 
 ### 흐름 예시
@@ -161,7 +164,7 @@ scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들
 
 - `input.units`: 층을 지나갈 줄기 하나하나(토큰, 이미지 조각 등). 최대 24개.
 - `input.ids`: 토큰 번호(선택). 없으면 화면용 임의 번호를 씁니다.
-- `output.kind`: `generate`(고른 토큰을 붙이고 다시 통과), `classify`, `fill`.
+- `output.kind`: `generate`(고른 토큰을 붙이고 다시 통과), `classify`, `fill`, `reconstruct`.
 - `output.readout`: 결과를 읽는 줄기. `last`, `first`, `pooled`(전부), 또는 순번.
 - `output.steps`: 통과 한 번마다 고른 값과 후보 확률(작성자가 적는 예시 값).
 

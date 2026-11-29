@@ -23,7 +23,7 @@ export interface FlowState {
 /** 지금 이 순간 값이 어떤 모습인지 (패널 표시용) */
 export type FlowValue =
   | { kind: 'text'; text: string }
-  | { kind: 'ids'; tokens: string[]; ids: number[] }
+  | { kind: 'ids'; tokens: string[]; ids: number[]; /** 스펙에 번호가 없어 화면용으로 만든 번호인가 */ made: boolean }
   | { kind: 'vector'; token: string; values: number[]; count: number }
   | { kind: 'logits'; rows: [string, number][] }
   | { kind: 'probs' };
@@ -37,7 +37,7 @@ const MAX_UNITS = 18;
 const MAX_ARCS = 44;
 const ARC_SEG = 14;
 const K = SHOWN_DIMS;
-const VECTOR_MAKERS = ['embedding', 'patchify', 'conv', 'linear'];
+const VECTOR_MAKERS = ['embedding', 'patchify', 'conv', 'linear', 'flatten'];
 
 function rng(seed: number) {
   let s = seed >>> 0 || 1;
@@ -354,7 +354,7 @@ export class Flow {
       return { kind: 'logits', rows: step.candidates.slice(0, 5).map(([l, p]) => [l, Math.log(p) + 11] as [string, number]) };
     }
     if (!tokenized) return { kind: 'text', text: this.example.input.text ?? this.example.input.units.join('') };
-    if (vecAmount < 0.5) return { kind: 'ids', tokens: this.tokens.slice(0, nAll), ids: this.ids.slice(0, nAll) };
+    if (vecAmount < 0.5) return { kind: 'ids', tokens: this.tokens.slice(0, nAll), ids: this.ids.slice(0, nAll), made: !this.example.input.ids };
     const j = this.readoutIndex(nAll);
     const values: number[] = [];
     for (let c = 0; c < K; c++) values.push(this.valueOf(j, c, i, frac));

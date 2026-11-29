@@ -2,6 +2,7 @@
   "id": "glm-5-4",
   "name": "GLM-5.4",
   "family": "순환 트랜스포머 (MoE)",
+  "group": "대형 언어 모델",
   "org": "Z.ai",
   "year": 2026,
   "params": "약 750B",
