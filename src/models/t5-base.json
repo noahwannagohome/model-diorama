@@ -1,0 +1,301 @@
+{
+  "id": "t5-base",
+  "name": "T5-Base",
+  "family": "인코더-디코더 트랜스포머",
+  "group": "트랜스포머",
+  "org": "Google",
+  "year": 2019,
+  "params": "약 220M",
+  "summary": "번역, 요약, 분류 같은 모든 작업을 \"글을 넣으면 글이 나온다\"는 한 가지 형식으로 통일한 모델입니다. 입력 앞에 작업 이름을 글로 붙여 무엇을 할지 알려줍니다. 구조는 원조 Transformer와 거의 같고, 정규화를 앞에 두고 상대 위치를 씁니다.",
+  "graph": [
+    {
+      "id": "ed",
+      "type": "parallel",
+      "branches": [
+        {
+          "id": "enc",
+          "label": "인코더",
+          "body": [
+            {
+              "id": "tok",
+              "type": "tokenizer",
+              "label": "SentencePiece 토크나이저",
+              "vocab": 32128
+            },
+            {
+              "id": "emb",
+              "type": "embedding",
+              "label": "토큰 임베딩",
+              "vocab": 32128,
+              "dim": 768
+            },
+            {
+              "id": "layers",
+              "type": "repeat",
+              "count": 12,
+              "label": "인코더 층",
+              "unit": "인코더 층",
+              "body": [
+                {
+                  "id": "res1",
+                  "type": "residual",
+                  "body": [
+                    {
+                      "id": "n1",
+                      "type": "norm",
+                      "variant": "LayerNorm",
+                      "dim": 768,
+                      "params": 768
+                    },
+                    {
+                      "id": "attn",
+                      "type": "attention",
+                      "label": "셀프 어텐션",
+                      "heads": 12,
+                      "dim": 768,
+                      "desc": "토큰 사이의 거리에 따라 학습된 값(상대 위치 편향)을 어텐션 점수에 더합니다. 따로 더하는 위치 임베딩이 없습니다."
+                    }
+                  ]
+                },
+                {
+                  "id": "res2",
+                  "type": "residual",
+                  "body": [
+                    {
+                      "id": "n2",
+                      "type": "norm",
+                      "variant": "LayerNorm",
+                      "dim": 768,
+                      "params": 768
+                    },
+                    {
+                      "id": "ff",
+                      "type": "mlp",
+                      "label": "피드포워드",
+                      "dim": 768,
+                      "hidden": 3072,
+                      "activation": "ReLU"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "nf",
+              "type": "norm",
+              "label": "최종 LayerNorm",
+              "variant": "LayerNorm",
+              "dim": 768,
+              "params": 768
+            }
+          ]
+        },
+        {
+          "id": "dec",
+          "label": "디코더",
+          "body": [
+            {
+              "id": "emb",
+              "type": "embedding",
+              "label": "토큰 임베딩 (공유)",
+              "vocab": 32128,
+              "dim": 768,
+              "params": 0,
+              "desc": "인코더와 같은 임베딩 표를 씁니다."
+            },
+            {
+              "id": "layers",
+              "type": "repeat",
+              "count": 12,
+              "label": "디코더 층",
+              "unit": "디코더 층",
+              "body": [
+                {
+                  "id": "res1",
+                  "type": "residual",
+                  "body": [
+                    {
+                      "id": "n1",
+                      "type": "norm",
+                      "variant": "LayerNorm",
+                      "dim": 768,
+                      "params": 768
+                    },
+                    {
+                      "id": "attn",
+                      "type": "attention",
+                      "label": "마스크드 셀프 어텐션",
+                      "heads": 12,
+                      "dim": 768,
+                      "mask": "causal"
+                    }
+                  ]
+                },
+                {
+                  "id": "res2",
+                  "type": "residual",
+                  "body": [
+                    {
+                      "id": "n2",
+                      "type": "norm",
+                      "variant": "LayerNorm",
+                      "dim": 768,
+                      "params": 768
+                    },
+                    {
+                      "id": "cross",
+                      "type": "crossattention",
+                      "heads": 12,
+                      "dim": 768
+                    }
+                  ]
+                },
+                {
+                  "id": "res3",
+                  "type": "residual",
+                  "body": [
+                    {
+                      "id": "n3",
+                      "type": "norm",
+                      "variant": "LayerNorm",
+                      "dim": 768,
+                      "params": 768
+                    },
+                    {
+                      "id": "ff",
+                      "type": "mlp",
+                      "label": "피드포워드",
+                      "dim": 768,
+                      "hidden": 3072,
+                      "activation": "ReLU"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "nf",
+              "type": "norm",
+              "label": "최종 LayerNorm",
+              "variant": "LayerNorm",
+              "dim": 768,
+              "params": 768
+            },
+            {
+              "id": "linear",
+              "type": "unembed",
+              "label": "출력 투영",
+              "dim": 768,
+              "vocab": 32128,
+              "tied": true
+            },
+            {
+              "id": "softmax",
+              "type": "softmax"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "ed/enc/nf",
+      "to": "ed/dec/layers",
+      "label": "인코더 출력 → 크로스 어텐션"
+    }
+  ],
+  "examples": [
+    {
+      "id": "translate",
+      "title": "작업 이름을 붙여 번역",
+      "input": {
+        "kind": "text",
+        "text": "translate English to German: That is good.",
+        "units": [
+          "translate",
+          " English",
+          " to",
+          " German",
+          ":",
+          " That",
+          " is",
+          " good",
+          "."
+        ]
+      },
+      "streams": {
+        "ed/dec": {
+          "units": [
+            "<시작>"
+          ],
+          "grow": true
+        }
+      },
+      "output": {
+        "kind": "generate",
+        "readout": "last",
+        "steps": [
+          {
+            "pick": "Das",
+            "candidates": [
+              [
+                "Das",
+                0.86
+              ],
+              [
+                "Es",
+                0.06
+              ],
+              [
+                "Dies",
+                0.04
+              ],
+              [
+                "Die",
+                0.01
+              ]
+            ]
+          },
+          {
+            "pick": " ist",
+            "candidates": [
+              [
+                " ist",
+                0.93
+              ],
+              [
+                " war",
+                0.02
+              ],
+              [
+                " sind",
+                0.01
+              ]
+            ]
+          },
+          {
+            "pick": " gut",
+            "candidates": [
+              [
+                " gut",
+                0.88
+              ],
+              [
+                " schön",
+                0.05
+              ],
+              [
+                " toll",
+                0.02
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "ed": "입력 맨 앞의 'translate English to German:'이 작업을 알려주는 글입니다. 모델 구조는 그대로 두고 이 글만 바꿔 다른 작업을 시킵니다."
+      }
+    }
+  ]
+}

@@ -11,7 +11,9 @@ import {
   buildTree,
   computeLayout,
   containerAncestors,
+  edgeNode,
   expandedLength,
+  findNode,
   inSystem,
   stagesOf,
   walk,
@@ -39,6 +41,8 @@ interface Visual {
   named: boolean;
   H: number;
   D: number;
+  /** 세로 중심 (갈래 안에서는 0이 아니다) */
+  vy: number;
   /** 판의 고정 두께 */
   t: number;
   u: number;
@@ -98,6 +102,10 @@ export class ModelView {
   private visuals = new Map<string, Visual>();
   private modelGroup = new THREE.Group();
   private links = new Map<string, Link>();
+  private laneSpines = new Map<string, THREE.Mesh>();
+  private modelLinks: { from: string; to: string; label?: string }[];
+  private modelLinkObjs = new Map<string, { group: THREE.Group; key: string; mid: THREE.Vector3; label: string; side: boolean }>();
+  private linkMat = new THREE.MeshBasicMaterial({ color: 0x8ef0c9, toneMapped: false });
   private skipMat: THREE.MeshBasicMaterial;
   private loopMat: THREE.MeshBasicMaterial;
   private spine: THREE.Mesh;
@@ -133,6 +141,7 @@ export class ModelView {
   ) {
     this.root = buildTree(model);
     this.stages = stagesOf(this.root);
+    this.modelLinks = model.links ?? [];
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -275,7 +284,7 @@ export class ModelView {
     const dir = this.viewDir();
     const f = this.focusNode;
     const b = f ? this.layout.boxes.get(f.id) : null;
-    if (b) this.flyToBox(b.u + this.shift, b.len + 1, b.H + 1.4, dir, false);
+    if (b) this.flyToBox(b.u + this.shift, b.len + 1, b.H + 1.4, dir, false, b.v);
     else this.resetCamera(false);
     this.quietUntil = performance.now() + 900;
     for (const id of this.expanded) {
@@ -314,11 +323,11 @@ export class ModelView {
   }
 
   /** 단계의 현재(애니메이션 중인) 위치 */
-  stageBox(node: TNode): { u: number; len: number; H: number; D: number } {
+  stageBox(node: TNode): { u: number; len: number; H: number; D: number; v: number } {
     const v = this.visualOf(node);
-    if (v) return { u: v.u, len: v.mode === 'shell' ? v.len : v.t, H: v.H, D: v.D };
+    if (v) return { u: v.u, len: v.mode === 'shell' ? v.len : v.t, H: v.H, D: v.D, v: v.vy };
     const b = this.layout.boxes.get(node.id)!;
-    return { u: b.u + this.shift, len: b.len, H: b.H, D: b.D };
+    return { u: b.u + this.shift, len: b.len, H: b.H, D: b.D, v: b.v };
   }
 
   dispose() {
@@ -380,7 +389,7 @@ export class ModelView {
     const wanted = new Set<string>();
     for (const b of this.layout.boxes.values()) {
       if (b.mode === 'none') continue;
-      this.maxH = Math.max(this.maxH, b.H);
+      this.maxH = Math.max(this.maxH, 2 * (Math.abs(b.v) + b.H / 2));
       const key = `${b.node.id}|${b.mode}`;
       wanted.add(key);
       let v = this.visuals.get(key);
@@ -425,6 +434,7 @@ export class ModelView {
       mode: b.mode as 'slab' | 'shell',
       H: b.H,
       D: b.D,
+      vy: b.v,
       t: b.len,
       u: 0,
       tu: 0,
@@ -464,6 +474,8 @@ export class ModelView {
     const k = this.instant ? 1 : 1 - Math.exp(-dt * 8.5);
     let minU = Infinity;
     let maxU = -Infinity;
+    let min0 = Infinity;
+    let max0 = -Infinity;
     for (const v of [...this.visuals.values()]) {
       v.u += (v.tu - v.u) * k;
       v.len += (v.tlen - v.len) * k;
@@ -482,6 +494,7 @@ export class ModelView {
       v.glow += (v.tglow - v.glow) * Math.min(1, k * 1.6);
 
       v.obj.position.x = v.u;
+      v.obj.position.y = v.vy;
       if (v.mode === 'shell' && v.shell) {
         v.obj.scale.set(Math.max(0.01, v.len), v.H + 0.16, v.D + 0.16);
         v.shell.line.opacity = v.op * (isSel ? 0.95 : 0.42);
@@ -501,20 +514,35 @@ export class ModelView {
         const half = (v.mode === 'shell' ? v.len : v.t) / 2;
         minU = Math.min(minU, v.u - half);
         maxU = Math.max(maxU, v.u + half);
+        if (!v.node.lane) {
+          min0 = Math.min(min0, v.u - half);
+          max0 = Math.max(max0, v.u + half);
+        }
       }
     }
+    const firstS = this.stageBox(this.stages[0]);
+    const lastS = this.stageBox(this.stages[this.stages.length - 1]);
+    const startsInLane = !!this.stages[0].lane;
+    const endsInLane = !!this.stages[this.stages.length - 1].lane;
     if (minU < maxU) {
       const mid = (minU + maxU) / 2;
-      this.spine.position.x = mid;
-      this.spine.position.x = mid - 0.5;
-      this.spine.scale.y = maxU - minU + 3.4;
-      this.inArrow.position.x = minU - 0.28;
-      this.outArrow.position.x = maxU + 1.2;
+      // 가운데 줄: 갈래 밖의 판들만 잇는다
+      this.spine.visible = min0 < max0;
+      if (min0 < max0) {
+        const a = min0 - (startsInLane ? 0.3 : 2.2);
+        const b = max0 + (endsInLane ? 0.3 : 1.2);
+        this.spine.position.x = (a + b) / 2;
+        this.spine.scale.y = b - a;
+      }
+      this.inArrow.position.set(firstS.u - firstS.len / 2 - 0.28, firstS.v, 0);
+      this.outArrow.position.set(lastS.u + lastS.len / 2 + 1.2, lastS.v, 0);
+      this.updateLaneSpines();
       this.floor.position.x = mid;
       this.floor.position.y = -this.maxH / 2 - 1.3;
       this.floor.scale.x = (maxU - minU + 12) / 34;
     }
     this.updateLinks();
+    this.updateModelLinks();
   }
 
   /**
@@ -536,18 +564,20 @@ export class ModelView {
       if (n.role === 'residual') {
         const x0 = first.u - half(first) - 0.11;
         const x1 = lastV.u;
-        const top = first.H / 2 + 0.42;
-        pts = [new THREE.Vector3(x0, 0, 0), new THREE.Vector3(x0, top, 0), new THREE.Vector3(x1, top, 0), new THREE.Vector3(x1, 0.52, 0)];
-        tip = new THREE.Vector3(x1, 0.4, 0);
+        const cy = first.vy;
+        const top = cy + first.H / 2 + 0.42;
+        pts = [new THREE.Vector3(x0, cy, 0), new THREE.Vector3(x0, top, 0), new THREE.Vector3(x1, top, 0), new THREE.Vector3(x1, cy + 0.52, 0)];
+        tip = new THREE.Vector3(x1, cy + 0.4, 0);
         down = true;
       } else {
         const x1 = lastV.u + half(lastV) + 0.2;
         const x0 = first.u - half(first) - 0.2;
         // 앞쪽에서 잘 보이도록 판 앞면 바로 앞을 지나게 한다
         const zf = first.D / 2 + 0.3;
-        const bot = -Math.max(first.H, lastV.H) / 2 - 0.8;
-        const end = -0.5;
-        pts = [new THREE.Vector3(x1, 0, zf), new THREE.Vector3(x1, bot, zf), new THREE.Vector3(x0, bot, zf), new THREE.Vector3(x0, end, zf)];
+        const cy = first.vy;
+        const bot = cy - Math.max(first.H, lastV.H) / 2 - 0.8;
+        const end = cy - 0.5;
+        pts = [new THREE.Vector3(x1, cy, zf), new THREE.Vector3(x1, bot, zf), new THREE.Vector3(x0, bot, zf), new THREE.Vector3(x0, end, zf)];
         tip = new THREE.Vector3(x0, end + 0.14, zf);
         down = false;
       }
@@ -580,6 +610,138 @@ export class ModelView {
       link.cone.geometry.dispose();
       this.links.delete(id);
     }
+  }
+
+  /** 갈래마다 그 갈래의 판들을 잇는 중심선 */
+  private updateLaneSpines() {
+    const lastStage = this.stages[this.stages.length - 1];
+    const seen = new Set<string>();
+    walk(this.root, (n) => {
+      if (n.role !== 'lane') return;
+      const a = this.edgeVisual(n, false);
+      const z = this.edgeVisual(n, true);
+      if (!a || !z || !a.alive || !z.alive) return;
+      seen.add(n.id);
+      let mesh = this.laneSpines.get(n.id);
+      if (!mesh) {
+        mesh = new THREE.Mesh(this.spine.geometry, this.spine.material);
+        mesh.rotation.z = Math.PI / 2;
+        this.modelGroup.add(mesh);
+        this.laneSpines.set(n.id, mesh);
+      }
+      const half = (v: Visual) => (v.mode === 'shell' ? v.len : v.t) / 2;
+      const inner = n.cdepth > 0; // 묶음 안의 갈래는 껍데기 밖으로 나가지 않게 짧게
+      const x0 = a.u - half(a) - (inner ? 0.3 : 0.9);
+      const x1 = z.u + half(z) + (lastStage.lane === n.id ? 1.2 : inner ? 0.3 : 0.35);
+      mesh.position.set((x0 + x1) / 2, a.vy, 0);
+      mesh.scale.y = x1 - x0;
+    });
+    for (const [id, mesh] of this.laneSpines) {
+      if (seen.has(id)) continue;
+      this.modelGroup.remove(mesh);
+      this.laneSpines.delete(id);
+    }
+  }
+
+  /** 접힌 묶음 안에 있으면 그 묶음을 대신 가리킨다 */
+  private shownVisual(node: TNode): Visual | undefined {
+    for (let n: TNode | null = edgeNode(node, false); n; n = n.parent) {
+      const v = this.visualOf(n);
+      if (v && v.alive) return v;
+    }
+    return undefined;
+  }
+
+  /**
+   * 스펙의 links: 멀리 떨어진 노드를 잇는 화살표.
+   * - 같은 줄에 있으면 위로 넘어가는 호 (U-Net의 건너뛰기 연결)
+   * - 다른 갈래에 있으면 갈래 사이로 내려가는 선. 받는 쪽이 반복 묶음이면 층마다 가지를 친다 (크로스 어텐션)
+   */
+  private updateModelLinks() {
+    this.modelLinks.forEach((L, li) => {
+      const fromNode = findNode(this.root, L.from);
+      const toNode = findNode(this.root, L.to);
+      const A = fromNode ? this.shownVisualLast(fromNode) : undefined;
+      const targets: Visual[] = [];
+      if (toNode) {
+        const list = toNode.role === 'repeat' ? toNode.children : [toNode];
+        for (const t of list) {
+          const v = this.shownVisual(t);
+          if (v && !targets.includes(v)) targets.push(v);
+        }
+      }
+      const id = `link:${li}`;
+      const old = this.modelLinkObjs.get(id);
+      if (!A || !targets.length) {
+        if (old) {
+          this.modelGroup.remove(old.group);
+          old.group.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+          this.modelLinkObjs.delete(id);
+        }
+        return;
+      }
+      const half = (v: Visual) => (v.mode === 'shell' ? v.len : v.t) / 2;
+      const paths: THREE.Vector3[][] = [];
+      const tips: { p: THREE.Vector3; down: boolean }[] = [];
+      let mid: THREE.Vector3;
+      let side = false;
+      const B = targets[0];
+      if (Math.abs(A.vy - B.vy) < 0.5) {
+        // 같은 줄: 위로 넘어간다
+        const top = Math.max(A.vy + A.H / 2, B.vy + B.H / 2) + 0.55;
+        paths.push([
+          new THREE.Vector3(A.u, A.vy + A.H / 2, 0),
+          new THREE.Vector3(A.u, top, 0),
+          new THREE.Vector3(B.u, top, 0),
+          new THREE.Vector3(B.u, B.vy + B.H / 2 + 0.3, 0),
+        ]);
+        tips.push({ p: new THREE.Vector3(B.u, B.vy + B.H / 2 + 0.16, 0), down: true });
+        mid = new THREE.Vector3((A.u + B.u) / 2, top, 0);
+      } else {
+        // 다른 갈래: 보내는 쪽 끝에서 나와 갈래 사이를 지나 받는 쪽으로 들어간다
+        const down = A.vy > B.vy;
+        const sgn = down ? 1 : -1;
+        const rail = (A.vy - sgn * (A.H / 2) + B.vy + sgn * (B.H / 2)) / 2;
+        const xs = targets.map((t) => t.u);
+        const x0 = A.u + half(A) + 0.3;
+        const xMin = Math.min(x0, ...xs);
+        const xMax = Math.max(x0, ...xs);
+        paths.push([new THREE.Vector3(A.u + half(A), A.vy, 0), new THREE.Vector3(x0, A.vy, 0), new THREE.Vector3(x0, rail, 0)]);
+        paths.push([new THREE.Vector3(xMin, rail, 0), new THREE.Vector3(xMax, rail, 0)]);
+        for (const t of targets) {
+          const edge = t.vy + sgn * (t.H / 2);
+          paths.push([new THREE.Vector3(t.u, rail, 0), new THREE.Vector3(t.u, edge + sgn * 0.22, 0)]);
+          tips.push({ p: new THREE.Vector3(t.u, edge + sgn * 0.12, 0), down });
+        }
+        // 설명은 보내는 쪽에서 내려오는 선 옆에 둔다
+        mid = new THREE.Vector3(x0 + 0.2, (A.vy - sgn * (A.H / 2) + rail) / 2 - sgn * 0.1, 0);
+        side = true;
+      }
+      const key = paths.map((pp) => pp.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(';')).join('|');
+      if (old && old.key === key) return;
+      if (old) {
+        this.modelGroup.remove(old.group);
+        old.group.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
+      }
+      const group = new THREE.Group();
+      for (const pp of paths) group.add(new THREE.Mesh(new THREE.TubeGeometry(roundedPath(pp, 0.25), Math.max(8, pp.length * 12), 0.05, 8, false), this.linkMat));
+      for (const tp of tips) {
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.26, 12), this.linkMat);
+        cone.position.copy(tp.p);
+        cone.rotation.z = tp.down ? Math.PI : 0;
+        group.add(cone);
+      }
+      this.modelGroup.add(group);
+      this.modelLinkObjs.set(id, { group, key, mid, label: L.label ?? '', side });
+    });
+  }
+
+  private shownVisualLast(node: TNode): Visual | undefined {
+    for (let n: TNode | null = edgeNode(node, true); n; n = n.parent) {
+      const v = this.visualOf(n);
+      if (v && v.alive) return v;
+    }
+    return undefined;
   }
 
   private makeFloor(): THREE.Mesh {
@@ -633,17 +795,17 @@ export class ModelView {
       if (Math.abs(dir.z) < 0.5) dir.z = dir.z < 0 ? -0.6 : 0.6;
       dir.normalize();
     }
-    this.flyToBox(b.u + this.shift, len, b.H + (this.flat ? 3 : 1.4), dir, true);
+    this.flyToBox(b.u + this.shift, len, b.H + (this.flat ? 3 : 1.4), dir, true, b.v);
   }
 
-  private flyToBox(cu: number, len: number, height: number, dir: THREE.Vector3, animate: boolean) {
+  private flyToBox(cu: number, len: number, height: number, dir: THREE.Vector3, animate: boolean, cy = 0) {
     const f = this.free();
     const t = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
     const distW = ((len * 1.06) / (2 * t * this.camera.aspect)) * (f.size.x / f.usableW);
     const distH = ((height * 1.1) / (2 * t)) * (f.size.y / f.usableH);
     const dist = Math.max(distW, distH) + 2;
     const worldPerPx = (2 * dist * t) / f.size.y;
-    const toTarget = new THREE.Vector3(cu, -((f.insetBottom - f.insetTop) / 2) * worldPerPx, 0);
+    const toTarget = new THREE.Vector3(cu, cy - ((f.insetBottom - f.insetTop) / 2) * worldPerPx, 0);
     const toPos = toTarget.clone().add(dir.clone().multiplyScalar(dist));
     if (!animate || this.instant) {
       this.controls.target.copy(toTarget);
@@ -780,7 +942,7 @@ export class ModelView {
       if (!v.alive || v.op < 0.4) continue;
       const half = (v.mode === 'shell' ? v.len : v.t) / 2;
       const special = v.node === this.selected || v.node === this.hover;
-      const topY = v.node.type === 'add' ? 0.36 : v.H / 2;
+      const topY = v.vy + (v.node.type === 'add' ? 0.36 : v.H / 2);
       const z = (zf * v.D) / 2;
       const a = this.screen(v.u - half, topY, z, tmp).x;
       const b = this.screen(v.u + half, topY, z, tmp).x;
@@ -789,7 +951,7 @@ export class ModelView {
       if (px < 7 && !special) continue;
       // 판 앞면의 글씨를 읽을 수 있을 만큼 크면 이름표는 생략한다
       if (v.mode === 'slab' && v.named && px >= 30 && !special) {
-        const toCam = tmp.set(v.u, 0, 0).sub(this.camera.position).normalize();
+        const toCam = tmp.set(v.u, v.vy, 0).sub(this.camera.position).normalize();
         if (Math.abs(toCam.z) > 0.4) continue;
       }
       const ax = v.mode === 'shell' ? v.u - half + 0.15 : v.u;
@@ -841,8 +1003,8 @@ export class ModelView {
       const half = (v: Visual) => (v.mode === 'shell' ? v.len : v.t) / 2;
       const drop = n.role === 'loop' ? 0.95 : 0;
       const zz = n.role === 'loop' ? a.D / 2 + 0.3 : (zf * a.D) / 2;
-      const p0 = this.screen(a.u - half(a), -a.H / 2 - drop, zz, tmp).clone();
-      const p1 = this.screen(z.u + half(z), -z.H / 2 - drop, zz, tmp).clone();
+      const p0 = this.screen(a.u - half(a), a.vy - a.H / 2 - drop, zz, tmp).clone();
+      const p1 = this.screen(z.u + half(z), z.vy - z.H / 2 - drop, zz, tmp).clone();
       const x0 = Math.min(p0.x, p1.x);
       const x1 = Math.max(p0.x, p1.x);
       const y = Math.max(p0.y, p1.y) + 7;
@@ -862,6 +1024,33 @@ export class ModelView {
       el.style.transform = `translate(${Math.round(x0)}px, ${Math.round(y)}px)`;
       el.style.width = `${Math.round(x1 - x0)}px`;
     });
+    // 갈래 이름과 연결 화살표 설명
+    const tag = (id: string, text: string, x: number, y: number, cls: string, how: string) => {
+      if (x < 4 || x > size.x - 4 || y < 74 || y > size.y - 14) return;
+      live.add(id);
+      let el = this.bracketEls.get(id);
+      if (!el) {
+        el = document.createElement('div');
+        el.className = cls;
+        el.textContent = text;
+        this.labelLayer.appendChild(el);
+        this.bracketEls.set(id, el);
+      }
+      el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) ${how}`;
+    };
+    walk(this.root, (n) => {
+      if (n.role !== 'lane') return;
+      const a = this.edgeVisual(n, false);
+      if (!a || !a.alive) return;
+      const half = (a.mode === 'shell' ? a.len : a.t) / 2;
+      const p = this.screen(a.u - half - (n.cdepth > 0 ? 0.38 : 1.05), a.vy, 0, tmp);
+      if (p.z < 1) tag(`lane:${n.id}`, n.label, p.x, p.y, 'lane-lbl', 'translate(-100%, -50%)');
+    });
+    for (const [id, L] of this.modelLinkObjs) {
+      if (!L.label) continue;
+      const p = this.screen(L.mid.x, L.mid.y, L.mid.z, tmp);
+      if (p.z < 1) tag(id, L.label, p.x, p.y - (L.side ? 0 : 6), 'link-lbl', L.side ? 'translate(8px, -50%)' : 'translate(-50%, -100%)');
+    }
     for (const [id, el] of this.bracketEls) {
       if (live.has(id)) continue;
       el.remove();

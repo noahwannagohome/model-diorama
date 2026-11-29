@@ -317,6 +317,20 @@ function modelSizes(root: TNode): { dim?: number; vocab?: number } {
   return { dim, vocab };
 }
 
+/** 그 단계에서 줄기 하나의 숫자 개수. 단계에 적혀 있지 않으면 같은 갈래의 앞 단계에서 찾는다 */
+function stageDim(view: ModelView, index: number): number | undefined {
+  const lane = view.stages[index]?.lane;
+  for (let i = index; i >= 0 && view.stages[i].lane === lane; i--) {
+    let dim: number | undefined;
+    walk(view.stages[i], (n) => {
+      const d = n.spec.dim ?? n.spec.dModel;
+      if (dim === undefined && typeof d === 'number') dim = d;
+    });
+    if (dim !== undefined) return dim;
+  }
+  return undefined;
+}
+
 const fmt = (n: number) => n.toLocaleString('en-US');
 
 function ValueView(props: { value: FlowValue; sizes: { dim?: number; vocab?: number } }) {
@@ -482,6 +496,12 @@ function FlowBar({ view, model, layer }: { view: ModelView; model: ModelSpec; la
   const maxP = Math.max(...probStep.candidates.map((c) => c[1]));
   const isGen = ex.output.kind === 'generate';
   const value = state && flowRef.current ? flowRef.current.valueAt(tRef.current) : null;
+  // 갈래마다 지나가는 줄기가 다르므로, 지금 단계의 줄기를 보여준다
+  const units =
+    state && flowRef.current
+      ? flowRef.current.unitsAt(tRef.current, revealed)
+      : { tokens: [...ex.input.units, ...(isGen && !ex.streams ? steps.slice(0, revealed).map((x) => x.pick) : [])], n0: ex.input.units.length, lane: '' };
+  const here = stageDim(view, state ? Math.max(0, state.stage) : 0) ?? sizes.dim;
   const formula = stage && state?.phase === 'travel' ? stageFormula(stage) : '';
 
   return (
@@ -530,19 +550,12 @@ function FlowBar({ view, model, layer }: { view: ModelView; model: ModelSpec; la
           </p>
           {ex.input.kind === 'image' && <p className="flow-text">{ex.input.text}</p>}
           <div className="tokens">
-            {ex.input.units.map((u, i) => (
-              <span key={i} className="token">
-                <i style={{ background: UNIT_COLORS[i % UNIT_COLORS.length] }} />
+            {units.tokens.map((u, i) => (
+              <span key={i} className={i < units.n0 ? 'token' : 'token token-new'}>
+                <i style={{ background: i < units.n0 ? UNIT_COLORS[i % UNIT_COLORS.length] : PICK_COLOR }} />
                 {showToken(u)}
               </span>
             ))}
-            {isGen &&
-              steps.slice(0, revealed).map((s, i) => (
-                <span key={`g${i}`} className="token token-new">
-                  <i style={{ background: PICK_COLOR }} />
-                  {showToken(s.pick)}
-                </span>
-              ))}
           </div>
           <p className="flow-caption" aria-live="polite">
             {state === null ? (
@@ -577,7 +590,7 @@ function FlowBar({ view, model, layer }: { view: ModelView; model: ModelSpec; la
 
         <div className="flow-out">
           {value && value.kind !== 'probs' ? (
-            <ValueView value={value} sizes={sizes} />
+            <ValueView value={value} sizes={{ ...sizes, dim: here }} />
           ) : (
             <p className="flow-label">
               {state ? '지금 값 · 확률 · ' : ''}

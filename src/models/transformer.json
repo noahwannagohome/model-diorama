@@ -1,0 +1,84 @@
+{
+  "id": "transformer",
+  "name": "Transformer",
+  "family": "인코더-디코더 트랜스포머",
+  "group": "트랜스포머",
+  "org": "Google",
+  "year": 2017,
+  "params": "약 65M",
+  "summary": "논문 \"Attention Is All You Need\"의 원조 모델(base)입니다. 순환 신경망 없이 어텐션만으로 번역을 했고, 지금의 모든 언어 모델이 여기서 나왔습니다. 인코더가 입력 문장을 읽고, 디코더가 그 결과를 참고하며 번역문을 한 토큰씩 씁니다.",
+  "graph": [
+    {
+      "id": "ed", "type": "parallel", "branches": [
+        { "id": "enc", "label": "인코더", "body": [
+          { "id": "tok", "type": "tokenizer", "label": "BPE 토크나이저", "vocab": 37000 },
+          { "id": "emb", "type": "embedding", "label": "입력 임베딩", "vocab": 37000, "dim": 512 },
+          { "id": "pos", "type": "positional", "label": "위치 인코딩", "desc": "학습하지 않고 사인·코사인 함수로 만든 값을 더합니다.", "params": 0 },
+          { "id": "layers", "type": "repeat", "count": 6, "label": "인코더 층", "unit": "인코더 층",
+            "desc": "셀프 어텐션 → 더하기·정규화, 피드포워드 → 더하기·정규화 순서입니다.",
+            "body": [
+              { "id": "res1", "type": "residual", "body": [
+                { "id": "attn", "type": "attention", "label": "셀프 어텐션", "heads": 8, "dim": 512,
+                  "desc": "입력 문장의 모든 토큰이 서로를 참고합니다. 가리는 마스크가 없습니다." }
+              ]},
+              { "id": "n1", "type": "norm", "variant": "LayerNorm", "dim": 512 },
+              { "id": "res2", "type": "residual", "body": [
+                { "id": "ff", "type": "mlp", "label": "피드포워드", "dim": 512, "hidden": 2048, "activation": "ReLU" }
+              ]},
+              { "id": "n2", "type": "norm", "variant": "LayerNorm", "dim": 512 }
+            ] }
+        ]},
+        { "id": "dec", "label": "디코더", "body": [
+          { "id": "emb", "type": "embedding", "label": "출력 임베딩", "vocab": 37000, "dim": 512,
+            "desc": "지금까지 쓴 번역문의 토큰을 벡터로 바꿉니다. 입력 임베딩과 가중치를 공유합니다.", "params": 0 },
+          { "id": "pos", "type": "positional", "label": "위치 인코딩", "params": 0 },
+          { "id": "layers", "type": "repeat", "count": 6, "label": "디코더 층", "unit": "디코더 층",
+            "desc": "마스크드 셀프 어텐션, 크로스 어텐션, 피드포워드 세 부분이고, 각각 뒤에 더하기·정규화가 붙습니다.",
+            "body": [
+              { "id": "res1", "type": "residual", "body": [
+                { "id": "attn", "type": "attention", "label": "마스크드 셀프 어텐션", "heads": 8, "dim": 512, "mask": "causal",
+                  "desc": "지금까지 쓴 번역문 안에서, 앞에 있는 토큰만 참고합니다." }
+              ]},
+              { "id": "n1", "type": "norm", "variant": "LayerNorm", "dim": 512 },
+              { "id": "res2", "type": "residual", "body": [
+                { "id": "cross", "type": "crossattention", "heads": 8, "dim": 512,
+                  "desc": "질의는 번역문 쪽에서, K와 V는 인코더의 출력에서 가져옵니다. 번역할 원문을 들여다보는 통로입니다." }
+              ]},
+              { "id": "n2", "type": "norm", "variant": "LayerNorm", "dim": 512 },
+              { "id": "res3", "type": "residual", "body": [
+                { "id": "ff", "type": "mlp", "label": "피드포워드", "dim": 512, "hidden": 2048, "activation": "ReLU" }
+              ]},
+              { "id": "n3", "type": "norm", "variant": "LayerNorm", "dim": 512 }
+            ] },
+          { "id": "linear", "type": "unembed", "label": "출력 투영", "dim": 512, "vocab": 37000, "tied": true },
+          { "id": "softmax", "type": "softmax" }
+        ]}
+      ]
+    }
+  ],
+  "links": [
+    { "from": "ed/enc/layers", "to": "ed/dec/layers", "label": "인코더 출력 → 모든 디코더 층의 크로스 어텐션" }
+  ],
+  "examples": [
+    {
+      "id": "translate",
+      "title": "영어 → 독일어 번역",
+      "input": { "kind": "text", "text": "The cat sat on the mat", "units": ["The", " cat", " sat", " on", " the", " mat"] },
+      "streams": {
+        "ed/dec": { "units": ["<시작>"], "grow": true }
+      },
+      "output": {
+        "kind": "generate",
+        "readout": "last",
+        "steps": [
+          { "pick": "Die", "candidates": [["Die", 0.71], ["Der", 0.14], ["Eine", 0.06], ["Das", 0.04], ["Es", 0.02]] },
+          { "pick": " Katze", "candidates": [[" Katze", 0.83], [" Kater", 0.07], [" Mieze", 0.03], [" Hund", 0.01]] },
+          { "pick": " saß", "candidates": [[" saß", 0.64], [" sitzt", 0.19], [" lag", 0.07], [" setzte", 0.04]] }
+        ]
+      },
+      "notes": {
+        "ed": "위쪽 줄(인코더)은 영어 문장을 읽고, 아래쪽 줄(디코더)은 지금까지 쓴 독일어를 받아 다음 토큰을 냅니다. 디코더는 층마다 크로스 어텐션으로 인코더의 출력을 참고합니다."
+      }
+    }
+  ]
+}

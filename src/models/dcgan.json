@@ -1,0 +1,232 @@
+{
+  "id": "dcgan",
+  "name": "DCGAN",
+  "family": "적대적 생성 신경망",
+  "group": "생성 모델",
+  "org": "indico · Facebook AI",
+  "year": 2015,
+  "params": "천만 개 안팎 (구현에 따라 다름)",
+  "summary": "두 신경망이 겨루며 배우는 GAN을 합성곱으로 안정되게 만든 모델입니다. 생성기는 무작위 숫자에서 이미지를 만들고, 판별기는 그것이 진짜인지 가짜인지 가립니다. 생성기의 채널 수는 논문 그림 그대로이고, 판별기는 그것을 뒤집어 적은 예시입니다.",
+  "graph": [
+    {
+      "id": "gen",
+      "type": "group",
+      "label": "생성기",
+      "desc": "무작위 숫자 100개에서 출발해 해상도를 두 배씩 키워 64×64 이미지를 만듭니다.",
+      "body": [
+        {
+          "id": "proj",
+          "type": "linear",
+          "label": "투영 후 4×4×1024로 접기",
+          "in": 100,
+          "out": 16384,
+          "footprint": 0.3
+        },
+        {
+          "id": "d1",
+          "type": "deconv",
+          "cin": 1024,
+          "cout": 512,
+          "footprint": 0.42
+        },
+        {
+          "id": "bn1",
+          "type": "norm",
+          "variant": "BatchNorm",
+          "channels": 512,
+          "footprint": 0.42
+        },
+        {
+          "id": "r1",
+          "type": "activation",
+          "activation": "ReLU",
+          "footprint": 0.42
+        },
+        {
+          "id": "d2",
+          "type": "deconv",
+          "cin": 512,
+          "cout": 256,
+          "footprint": 0.58
+        },
+        {
+          "id": "bn2",
+          "type": "norm",
+          "variant": "BatchNorm",
+          "channels": 256,
+          "footprint": 0.58
+        },
+        {
+          "id": "r2",
+          "type": "activation",
+          "activation": "ReLU",
+          "footprint": 0.58
+        },
+        {
+          "id": "d3",
+          "type": "deconv",
+          "cin": 256,
+          "cout": 128,
+          "footprint": 0.78
+        },
+        {
+          "id": "bn3",
+          "type": "norm",
+          "variant": "BatchNorm",
+          "channels": 128,
+          "footprint": 0.78
+        },
+        {
+          "id": "r3",
+          "type": "activation",
+          "activation": "ReLU",
+          "footprint": 0.78
+        },
+        {
+          "id": "d4",
+          "type": "deconv",
+          "cin": 128,
+          "cout": 3,
+          "footprint": 1.0
+        },
+        {
+          "id": "tanh",
+          "type": "activation",
+          "activation": "tanh",
+          "footprint": 1.0
+        }
+      ]
+    },
+    {
+      "id": "disc",
+      "type": "group",
+      "label": "판별기",
+      "desc": "이미지의 해상도를 절반씩 줄여 가며 살핀 뒤, 진짜일 확률 하나를 냅니다.",
+      "body": [
+        {
+          "id": "c1",
+          "type": "conv",
+          "cin": 3,
+          "cout": 128,
+          "footprint": 0.78
+        },
+        {
+          "id": "l1",
+          "type": "activation",
+          "activation": "LeakyReLU",
+          "footprint": 0.78
+        },
+        {
+          "id": "c2",
+          "type": "conv",
+          "cin": 128,
+          "cout": 256,
+          "footprint": 0.58
+        },
+        {
+          "id": "bn2",
+          "type": "norm",
+          "variant": "BatchNorm",
+          "channels": 256,
+          "footprint": 0.58
+        },
+        {
+          "id": "l2",
+          "type": "activation",
+          "activation": "LeakyReLU",
+          "footprint": 0.58
+        },
+        {
+          "id": "c3",
+          "type": "conv",
+          "cin": 256,
+          "cout": 512,
+          "footprint": 0.42
+        },
+        {
+          "id": "bn3",
+          "type": "norm",
+          "variant": "BatchNorm",
+          "channels": 512,
+          "footprint": 0.42
+        },
+        {
+          "id": "l3",
+          "type": "activation",
+          "activation": "LeakyReLU",
+          "footprint": 0.42
+        },
+        {
+          "id": "c4",
+          "type": "conv",
+          "cin": 512,
+          "cout": 1024,
+          "footprint": 0.3
+        },
+        {
+          "id": "bn4",
+          "type": "norm",
+          "variant": "BatchNorm",
+          "channels": 1024,
+          "footprint": 0.3
+        },
+        {
+          "id": "l4",
+          "type": "activation",
+          "activation": "LeakyReLU",
+          "footprint": 0.3
+        },
+        {
+          "id": "out",
+          "type": "conv",
+          "label": "판정",
+          "cin": 1024,
+          "cout": 1,
+          "footprint": 0.24
+        },
+        {
+          "id": "sig",
+          "type": "activation",
+          "activation": "sigmoid",
+          "footprint": 0.24
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "fake",
+      "title": "만든 이미지를 판별하기",
+      "input": {
+        "kind": "image",
+        "text": "무작위 숫자 100개",
+        "units": [
+          "잡음 100개"
+        ]
+      },
+      "output": {
+        "kind": "classify",
+        "readout": "pooled",
+        "steps": [
+          {
+            "pick": "가짜",
+            "candidates": [
+              [
+                "가짜",
+                0.58
+              ],
+              [
+                "진짜",
+                0.42
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "gen": "숫자 100개가 4×4에서 시작해 8, 16, 32, 64로 커지며 이미지가 됩니다.",
+        "disc": "만들어진 이미지를 다시 줄여 가며 진짜인지 가립니다. 학습할 때는 진짜 사진도 번갈아 넣습니다."
+      }
+    }
+  ]
+}

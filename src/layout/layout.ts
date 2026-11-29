@@ -13,7 +13,9 @@ export interface TNode {
   type: string;
   label: string;
   kind: 'leaf' | 'container' | 'transparent';
-  role?: 'root' | 'repeat' | 'residual' | 'instance' | 'loop';
+  role?: 'root' | 'repeat' | 'residual' | 'instance' | 'loop' | 'parallel' | 'lane';
+  /** 속한 갈래의 id (갈래 밖이면 빈 문자열). 재생에서 어떤 줄기가 지나는지 정한다 */
+  lane: string;
   children: TNode[];
   parent: TNode | null;
   /** 바깥을 감싼 container 수 (안쪽으로 들어갈수록 폭이 줄어든다) */
@@ -48,6 +50,7 @@ export function buildTree(model: ModelSpec): TNode {
     fp: 1,
     thin: 1,
     tk: 1,
+    lane: '',
   };
   root.children = model.graph.map((s) => make(s, root, join('', s.id)));
   return root;
@@ -60,7 +63,7 @@ function make(spec: NodeSpec, parent: TNode, id: string, labelSuffix = '', thin 
   const cdepth = parent.cdepth + (parent.kind === 'container' ? 1 : 0);
   const fp = spec.footprint ?? parent.fp;
   const tk = typeof spec.thickness === 'number' ? spec.thickness : parent.tk;
-  const base = { id, spec, parent, cdepth, fp, thin, tk, children: [] as TNode[] };
+  const base = { id, spec, parent, cdepth, fp, thin, tk, lane: parent.lane, children: [] as TNode[] };
 
   if (spec.type === 'repeat') {
     const count = spec.count ?? 1;
@@ -86,11 +89,39 @@ function make(spec: NodeSpec, parent: TNode, id: string, labelSuffix = '', thin 
           fp,
           thin: t,
           tk,
+          lane: node.lane,
         };
         inst.children = body.map((b) => make(b, inst, join(instId, b.id)));
         node.children.push(inst);
       }
     }
+    return node;
+  }
+
+  // 갈래: 여러 줄기를 위아래로 나란히 놓는다 (인코더·디코더, 두 탑, Inception 가지 등)
+  if (spec.type === 'parallel') {
+    const node: TNode = { ...base, type: 'parallel', label: spec.label ?? '갈래', kind: 'transparent', role: 'parallel' };
+    const branches = (spec.branches ?? []) as { id: string; label?: string; body: NodeSpec[] }[];
+    node.children = branches.map((b) => {
+      const laneId = join(id, b.id);
+      const lane: TNode = {
+        id: laneId,
+        spec: { id: laneId, type: 'lane', label: b.label },
+        type: 'lane',
+        label: b.label ?? b.id,
+        kind: 'transparent',
+        role: 'lane',
+        children: [],
+        parent: node,
+        cdepth,
+        fp,
+        thin: 1,
+        tk,
+        lane: laneId,
+      };
+      lane.children = b.body.map((c) => make(c, lane, join(laneId, c.id)));
+      return lane;
+    });
     return node;
   }
 
@@ -139,6 +170,8 @@ export interface Box {
   u: number;
   /** 흐름 방향 길이 (접힌 판이면 두께) */
   len: number;
+  /** 세로 중심 (갈래 안에서는 0이 아니다) */
+  v: number;
   /** 세로 크기 */
   H: number;
   /** 깊이 */
@@ -164,10 +197,11 @@ function gapOf(n: TNode): number {
 }
 
 /** 순환 구간은 되돌아가는 화살표가 보이도록 양옆을 조금 비운다 */
-const padOf = (n: TNode) => (n.kind === 'transparent' ? (n.role === 'loop' ? 0.4 : 0) : PAD);
+const padOf = (n: TNode) => (n.kind === 'transparent' ? (n.role === 'loop' ? 0.4 : n.role === 'parallel' ? 0.3 : 0) : PAD);
 
 function lengthOf(n: TNode, expanded: Set<string>): number {
   if (!isOpen(n, expanded)) return thickness(n);
+  if (n.role === 'parallel') return 2 * padOf(n) + Math.max(0, ...n.children.map((c) => lengthOf(c, expanded)));
   let len = 2 * padOf(n);
   n.children.forEach((c, i) => {
     len += lengthOf(c, expanded) + (i ? gapOf(n) : 0);
@@ -175,32 +209,63 @@ function lengthOf(n: TNode, expanded: Set<string>): number {
   return len;
 }
 
-export const faceH = (n: TNode) => Math.max(1.4, H0 * n.fp - 2 * INSET * n.cdepth);
-export const faceD = (n: TNode) => Math.max(1, D0 * n.fp - 2 * INSET * n.cdepth);
+/** 갈래 사이의 세로 간격: 맨 바깥 갈래는 이름표와 화살표가 지나갈 자리를 넉넉히 둔다 */
+const LANE_GAP_TOP = 1.9;
+const LANE_GAP_IN = 0.35;
+/** 맨 바깥 갈래 하나의 최소 높이 */
+const LANE_MIN_H = 3;
+
+/** 배치할 때 위에서 물려받는 세로 자리: 중심과, 크기 배율 1일 때의 높이 */
+interface Ctx {
+  v: number;
+  hBase: number;
+}
 
 export function computeLayout(root: TNode, expanded: Set<string>): Layout {
   const boxes = new Map<string, Box>();
-  const place = (n: TNode, u0: number): number => {
+  const place = (n: TNode, u0: number, ctx: Ctx): number => {
     const len = lengthOf(n, expanded);
     const open = isOpen(n, expanded);
+    const H = Math.max(0.6, ctx.hBase * n.fp - 2 * INSET * n.cdepth);
     boxes.set(n.id, {
       node: n,
       u: u0 + len / 2,
       len,
-      H: faceH(n),
-      D: faceD(n),
+      v: ctx.v,
+      H,
+      D: Math.max(1, D0 * n.fp - 2 * INSET * n.cdepth),
       mode: n.kind === 'transparent' ? 'none' : open ? 'shell' : 'slab',
     });
-    if (open) {
+    if (n.role === 'parallel') {
+      // 갈래마다 세로 자리를 나눠 준다. 첫 갈래가 맨 위.
+      const k = Math.max(1, n.children.length);
+      const top = n.cdepth === 0;
+      const gap = top ? LANE_GAP_TOP : LANE_GAP_IN;
+      const room = ctx.hBase * n.fp - 2 * INSET * n.cdepth;
+      // 묶음 안의 갈래도 한 줄에 최소 높이를 준다. 자리가 모자라면 감싼 묶음의 껍데기를 키운다
+      const total = top ? Math.max(room, k * LANE_MIN_H + gap * (k - 1)) : Math.max(room - 0.3, k * 1.0 + gap * (k - 1));
+      const laneH = (total - gap * (k - 1)) / k;
+      if (!top) {
+        let holder: TNode | null = n.parent;
+        while (holder && holder.kind !== 'container') holder = holder.parent;
+        const box = holder ? boxes.get(holder.id) : undefined;
+        if (box) box.H = Math.max(box.H, total + 0.6);
+      }
+      n.children.forEach((lane, i) => {
+        const v = ctx.v + total / 2 - laneH / 2 - i * (laneH + gap);
+        // 갈래 안의 노드는 fp·cdepth를 다시 적용받으므로 그만큼 되돌려 준다
+        place(lane, u0 + padOf(n), { v, hBase: (laneH + 2 * INSET * n.cdepth) / n.fp });
+      });
+    } else if (open) {
       let u = u0 + padOf(n);
       n.children.forEach((c, i) => {
         if (i) u += gapOf(n);
-        u += place(c, u);
+        u += place(c, u, ctx);
       });
     }
     return len;
   };
-  const length = place(root, 0);
+  const length = place(root, 0, { v: 0, hBase: H0 });
   return { boxes, length };
 }
 
@@ -224,6 +289,16 @@ export function findNode(root: TNode, id: string): TNode | null {
     if (n.id === id) hit = n;
   });
   return hit;
+}
+
+/** 구조 노드(반복·잔차·순환·갈래)의 맨 앞 또는 맨 뒤에 놓인, 실제 모양이 있는 노드 */
+export function edgeNode(n: TNode, last: boolean): TNode {
+  let cur = n;
+  while (cur.kind === 'transparent' && cur.children.length) {
+    if (cur.role === 'parallel') return cur; // 갈래 묶음은 대표가 없다
+    cur = cur.children[last ? cur.children.length - 1 : 0];
+  }
+  return cur;
 }
 
 /** 바깥에서 안쪽 순서의 container 조상 (자신 제외) */

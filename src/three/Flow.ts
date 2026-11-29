@@ -68,6 +68,17 @@ export function valueColor(v: number, out = new THREE.Color()): THREE.Color {
   return out.copy(ZERO).lerp(v < 0 ? NEG : POS, Math.pow(a, 0.7));
 }
 
+interface Stream {
+  tokens: string[];
+  ids: number[];
+  /** 처음부터 있는 줄기 수 */
+  n0: number;
+  /** 고른 토큰이 이 줄기에 붙는가 */
+  grow: boolean;
+  /** 번호가 스펙에 없어 화면용으로 만든 것인가 */
+  made: boolean;
+}
+
 interface Pass {
   start: number;
   /** 문장이 나타나 머무는 시간 (첫 통과에만 있음) */
@@ -86,7 +97,6 @@ export class Flow {
   private stages: TNode[];
   private attn: boolean[];
   private causal: boolean[];
-  private n0: number;
   private group = new THREE.Group();
   private beads: THREE.InstancedMesh;
   private trails: THREE.InstancedMesh;
@@ -95,14 +105,19 @@ export class Flow {
   private arcPos: Float32Array;
   private arcCol: Float32Array;
   private generate: boolean;
-  /** 벡터가 처음 만들어지는 단계 */
-  private iVec: number;
-  /** 토크나이저 단계 (없으면 -1) */
-  private iTok: number;
+  /**
+   * 구간: 같은 갈래에 속한 연속된 단계들. 구간마다 지나가는 줄기와,
+   * 토큰으로 갈라지는 단계·벡터가 되는 단계가 따로 있다.
+   */
+  private segStart: number[] = [];
+  /** 그 구간의 토크나이저 단계 (없으면 -1) */
+  private tokAt: number[] = [];
+  /** 그 구간에서 벡터가 처음 만들어지는 단계 */
+  private vecAt: number[] = [];
   private iLogit: number;
   private iProb: number;
-  private tokens: string[];
-  private ids: number[];
+  /** 갈래 id → 그 갈래를 지나는 줄기 ('' 는 갈래 밖) */
+  private streams = new Map<string, Stream>();
   /** vals[단계][토큰 * K + 칸] */
   private vals: Float32Array[] = [];
   private card: HTMLElement;
@@ -124,30 +139,59 @@ export class Flow {
       });
       return c;
     });
-    this.n0 = example.input.units.length;
     this.generate = example.output.kind === 'generate';
-    this.iTok = this.stages[0]?.type === 'tokenizer' ? 0 : -1;
-    const iv = this.stages.findIndex((s) => VECTOR_MAKERS.some((t) => hasType(s, t)));
-    this.iVec = iv < 0 ? 0 : iv;
+    for (let a = 0; a < S; ) {
+      let b = a;
+      while (b + 1 < S && this.stages[b + 1].lane === this.stages[a].lane) b++;
+      let tok = -1;
+      let vec = -1;
+      for (let i = a; i <= b; i++) {
+        if (tok < 0 && this.stages[i].type === 'tokenizer') tok = i;
+        if (vec < 0 && VECTOR_MAKERS.some((t) => hasType(this.stages[i], t))) vec = i;
+      }
+      // 벡터를 만드는 단계가 없는 구간: 첫 구간이면 첫 단계에서, 뒤 구간이면 들어올 때 이미 벡터다
+      if (vec < 0) vec = a === 0 ? 0 : a - 1;
+      for (let i = a; i <= b; i++) {
+        this.segStart.push(a);
+        this.tokAt.push(tok);
+        this.vecAt.push(vec);
+      }
+      a = b + 1;
+    }
     this.iLogit = this.stages.map((s) => s.type).lastIndexOf('unembed');
     if (this.iLogit < 0 && this.stages[S - 1]?.type === 'softmax') this.iLogit = S - 2;
     this.iProb = this.stages.map((s) => s.type).lastIndexOf('softmax');
 
     const steps = example.output.steps;
-    this.tokens = [...example.input.units, ...(this.generate ? steps.map((s) => s.pick) : [])];
     const fake = (tok: string) => 100 + (hashStr(tok) % 49000);
-    this.ids = this.tokens.map((tok, i) =>
-      i < this.n0 ? (example.input.ids?.[i] ?? fake(tok)) : (steps[i - this.n0].id ?? fake(tok)),
-    );
+    const mkStream = (units: string[], ids: number[] | undefined, grow: boolean): Stream => {
+      const tokens = [...units, ...(grow ? steps.map((st) => st.pick) : [])];
+      return {
+        tokens,
+        ids: tokens.map((tok, i) => (i < units.length ? (ids?.[i] ?? fake(tok)) : (steps[i - units.length].id ?? fake(tok)))),
+        n0: units.length,
+        grow,
+        made: !ids,
+      };
+    };
+    const extra = example.streams ?? {};
+    const someoneGrows = Object.values(extra).some((x) => x.grow);
+    this.streams.set('', mkStream(example.input.units, example.input.ids, this.generate && !someoneGrows));
+    for (const [lane, x] of Object.entries(extra)) this.streams.set(lane, mkStream(x.units, x.ids, this.generate && !!x.grow));
     this.makeValues();
 
     let t = 0;
     steps.forEach((_, k) => {
       const base = k === 0 ? Math.min(0.75, 16 / S) : Math.min(0.16, 3.4 / S);
       // 첫 통과에서는 문장이 들어가 토큰과 번호로 바뀌는 앞부분을 천천히 보여준다
-      const durs = this.stages.map((_, i) =>
-        k > 0 ? base : i === this.iTok ? Math.max(base, 3) : i <= this.iVec ? Math.max(base, 2) : base,
-      );
+      const durs = this.stages.map((_, i) => {
+        if (k > 0) return i > 0 && this.segStart[i] === i ? Math.max(base, 0.5) : base;
+        if (i === this.tokAt[i]) return Math.max(base, 3);
+        if (this.segStart[i] === 0 && i <= this.vecAt[i]) return Math.max(base, 2);
+        // 다른 갈래로 넘어갈 때는 줄기가 바뀌는 것이 보이도록 잠깐 머문다
+        if (i > 0 && this.segStart[i] === i) return Math.max(base, 1.6);
+        return base;
+      });
       const cum: number[] = [];
       let acc = 0;
       for (const d of durs) {
@@ -220,12 +264,18 @@ export class Flow {
     const S = this.stages.length;
     const N = MAX_UNITS * K;
     let prev = new Float32Array(N);
-    for (let j = 0; j < MAX_UNITS; j++) {
-      const r = rng(hashStr(this.tokens[j] ?? `t${j}`) + j * 977);
-      for (let c = 0; c < K; c++) prev[j * K + c] = (r() + r() - 1) * 0.9;
-    }
+    const fresh = (seed: number) => {
+      const out = new Float32Array(N);
+      for (let j = 0; j < MAX_UNITS; j++) {
+        const r = rng(hashStr(`seg${seed}-row${j}`) + j * 977);
+        r();
+        for (let c = 0; c < K; c++) out[j * K + c] = (r() + r() - 1) * 0.9;
+      }
+      return out;
+    };
     for (let s = 0; s < S; s++) {
-      if (s <= this.iVec) {
+      if (this.segStart[s] === s) prev = fresh(s);
+      if (s <= this.vecAt[s]) {
         this.vals.push(prev);
         continue;
       }
@@ -327,26 +377,49 @@ export class Flow {
     return Math.min(nAll - 1, r);
   }
 
-  /** 토큰으로 쪼개졌는가 / 벡터가 되었는가 */
+  /** 단계 i를 지나는 줄기 */
+  private streamAt(i: number): Stream {
+    const lane = this.stages[Math.max(0, Math.min(i, this.stages.length - 1))].lane;
+    return this.streams.get(lane) ?? this.streams.get('')!;
+  }
+
+  /** 토큰으로 쪼개졌는가 / 벡터가 되었는가 (i는 단계, 끝난 뒤면 단계 수) */
   private reps(k: number, i: number, frac: number) {
+    const q = Math.min(i, this.stages.length - 1);
+    const tok = this.tokAt[q];
+    const vec = this.vecAt[q];
+    const st = this.segStart[q];
     // 한 줄기로 들어온 문장이 토큰 수만큼 갈라지는 정도
-    const split =
-      k > 0 || i > Math.max(0, this.iTok) ? 1 : this.iTok < 0 ? smooth(frac / 0.4) : smooth((frac - 0.45) / 0.3);
+    let split: number;
+    if (k > 0 || st > 0) split = 1;
+    else if (tok >= 0) split = i > tok ? 1 : i === tok ? smooth((frac - 0.45) / 0.3) : 0;
+    else split = i > st ? 1 : smooth(frac / 0.4);
     const tokenized = split > 0.5;
-    const vecAmount = i > this.iVec ? 1 : i === this.iVec ? smooth((frac - 0.5) / 0.35) : 0;
+    const vecAmount = i > vec ? 1 : i === vec ? smooth((frac - 0.5) / 0.35) : 0;
     return { tokenized, vecAmount, split };
   }
 
   /** 값 한 칸: 층에 머무는 동안 이전 값에서 새 값으로 바뀐다 */
   private valueOf(j: number, c: number, i: number, frac: number): number {
-    const a = this.vals[Math.max(this.iVec, i - 1)][j * K + c];
-    const b = this.vals[Math.max(this.iVec, i)][j * K + c];
+    const lo = Math.max(0, this.vecAt[i], this.segStart[i]);
+    const a = this.vals[Math.max(lo, i - 1)][j * K + c];
+    const b = this.vals[Math.max(lo, i)][j * K + c];
     return a + (b - a) * smooth((frac - 0.45) / 0.5);
+  }
+
+  /** 지금 지나가는 줄기들: 갈래마다 다르다. revealed는 지금까지 고른 토큰 수 */
+  unitsAt(t: number, revealed: number): { tokens: string[]; n0: number; lane: string } {
+    const { i, frac } = this.locate(t);
+    // 다른 갈래로 넘어가는 중에는 앞 절반 동안 이전 갈래를 보여준다
+    const ie = i > 0 && this.segStart[i] === i && smooth(frac / 0.6) < 0.5 ? i - 1 : i;
+    const st = this.streamAt(ie);
+    return { tokens: st.tokens.slice(0, st.n0 + (st.grow ? revealed : 0)), n0: st.n0, lane: this.stages[ie].lane };
   }
 
   valueAt(t: number): FlowValue {
     const { k, i, frac, travelling } = this.locate(t);
-    const nAll = this.n0 + (this.generate ? k : 0);
+    const stream = this.streamAt(i);
+    const nAll = stream.n0 + (stream.grow ? k : 0);
     const { tokenized, vecAmount } = this.reps(k, i, frac);
     if (!travelling || (this.iProb >= 0 && (i > this.iProb || (i === this.iProb && frac > 0.6)))) return { kind: 'probs' };
     if (this.iLogit >= 0 && (i > this.iLogit || (i === this.iLogit && frac > 0.6))) {
@@ -354,11 +427,14 @@ export class Flow {
       return { kind: 'logits', rows: step.candidates.slice(0, 5).map(([l, p]) => [l, Math.log(p) + 11] as [string, number]) };
     }
     if (!tokenized) return { kind: 'text', text: this.example.input.text ?? this.example.input.units.join('') };
-    if (vecAmount < 0.5) return { kind: 'ids', tokens: this.tokens.slice(0, nAll), ids: this.ids.slice(0, nAll), made: !this.example.input.ids };
+    if (vecAmount < 0.5) {
+      if (this.tokAt[i] < 0) return { kind: 'text', text: stream.tokens.slice(0, nAll).join(' · ') };
+      return { kind: 'ids', tokens: stream.tokens.slice(0, nAll), ids: stream.ids.slice(0, nAll), made: stream.made };
+    }
     const j = this.readoutIndex(nAll);
     const values: number[] = [];
     for (let c = 0; c < K; c++) values.push(this.valueOf(j, c, i, frac));
-    return { kind: 'vector', token: this.tokens[j], values, count: nAll };
+    return { kind: 'vector', token: stream.tokens[j], values, count: nAll };
   }
 
   /** t 시점의 장면을 그린다 */
@@ -374,10 +450,14 @@ export class Flow {
       right = Math.max(right, b.u + b.len / 2);
     }
     const entryU = left - 2.6;
-    const outU = right + 1.9;
+    const lastBox = boxes[S - 1];
+    const outU = lastBox.u + lastBox.len / 2 + 1.9;
     const uAt = (s: number) => (s < 0 ? entryU : boxes[Math.min(s, S - 1)].u);
     const hAt = (s: number) => boxes[Math.max(0, Math.min(s, S - 1))].H;
     const dAt = (s: number) => boxes[Math.max(0, Math.min(s, S - 1))].D;
+    const vAt = (s: number) => boxes[Math.max(0, Math.min(s, S - 1))].v;
+    /** 갈래에 들어서는 자리 */
+    const laneEntry = (s: number) => boxes[s].u - boxes[s].len / 2 - 1.1;
 
     // 위치: 단계 i-1 → i 로 이동한 뒤 잠깐 머문다
     let u: number;
@@ -387,32 +467,59 @@ export class Flow {
     let rise = 0;
     /** 순환 구간에서 뒤로 돌아갈 때 아래로 내려가는 정도 */
     let dip = 0;
+    /** 세로 중심 (갈래 안에서는 0이 아니다) */
+    let cv: number;
+    /** 지금 줄기가 속한 단계: 다른 갈래로 넘어가는 중에는 앞 절반이 이전 단계 */
+    let ie = travelling ? i : S - 1;
+    /** 갈래를 바꿀 때 사라졌다 나타나는 정도 */
+    let swap = 1;
     if (travelling) {
       const m = smooth(frac / 0.6);
-      u = uAt(i - 1) + (uAt(i) - uAt(i - 1)) * m;
-      H = hAt(i - 1) + (hAt(i) - hAt(i - 1)) * m;
-      D = dAt(i - 1) + (dAt(i) - dAt(i - 1)) * m;
-      if (i > 0 && uAt(i) < uAt(i - 1)) dip = Math.sin(Math.PI * m);
+      const switching = i > 0 && this.segStart[i] === i;
+      if (switching) {
+        if (m < 0.5) {
+          ie = i - 1;
+          u = uAt(i - 1);
+          swap = 1 - m * 2;
+        } else {
+          const w = (m - 0.5) * 2;
+          u = laneEntry(i) + (uAt(i) - laneEntry(i)) * w;
+          swap = w;
+        }
+        H = hAt(ie);
+        D = dAt(ie);
+        cv = vAt(ie);
+      } else {
+        u = uAt(i - 1) + (uAt(i) - uAt(i - 1)) * m;
+        H = hAt(i - 1) + (hAt(i) - hAt(i - 1)) * m;
+        D = dAt(i - 1) + (dAt(i) - dAt(i - 1)) * m;
+        cv = i > 0 ? vAt(i - 1) + (vAt(i) - vAt(i - 1)) * m : vAt(0);
+        if (i > 0 && uAt(i) < uAt(i - 1)) dip = Math.sin(Math.PI * m);
+      }
       dwell = frac < 0.45 ? 0 : Math.sin(Math.PI * Math.min(1, (frac - 0.45) / 0.55));
     } else {
       u = uAt(S - 1);
       H = hAt(S - 1);
       D = dAt(S - 1);
+      cv = vAt(S - 1);
       rise = smooth((tau - p.travel) / (p.reveal * 0.4));
     }
+    const stream = this.streamAt(ie);
+    const seg = this.segStart[ie];
+    const startU = seg === 0 ? entryU : laneEntry(seg);
 
     const isLast = k === this.passes.length - 1;
     const fadeIn = smooth(tau / 0.25);
     const fadeOut = isLast ? 1 : 1 - smooth((tau - (p.travel + p.reveal - 0.3)) / 0.3);
-    const alpha = fadeIn * fadeOut;
+    const alpha = fadeIn * fadeOut * swap;
 
-    const nAll = this.n0 + (this.generate ? k : 0);
+    const nAll = stream.n0 + (stream.grow ? k : 0);
     const first = Math.max(0, nAll - MAX_UNITS);
     const n = nAll - first;
     const spacing = n > 1 ? Math.min(0.72, (H - 1.3) / (n - 1)) : 0;
-    const { tokenized, vecAmount, split } = this.reps(k, travelling ? i : S, frac);
-    const rowY = (j: number) => ((n - 1) / 2 - j) * spacing * split; // 첫 토큰이 맨 위
-    const yOf = (j: number) => rowY(j) * (1 - dip) - dip * (H / 2 + 0.75);
+    const { tokenized, vecAmount, split } = this.reps(k, travelling ? ie : S, ie === i ? frac : 1);
+    const rowY = (j: number) => cv + ((n - 1) / 2 - j) * spacing * split; // 첫 토큰이 맨 위
+    const yOf = (j: number) => cv + (rowY(j) - cv) * (1 - dip) - dip * (H / 2 + 0.75);
 
     // 토큰마다 숫자 칸 한 줄: 판 앞면 바로 앞에서, 구슬 뒤에 가로로 늘어선다 (줄 × 칸 = 값의 행렬)
     const cw = 0.25;
@@ -450,11 +557,11 @@ export class Flow {
       let a = alpha;
       if (rise > 0) {
         if (ro) {
-          by *= 1 - rise;
+          by = cv + (by - cv) * (1 - rise);
           bu = u + (outU - u) * rise;
         } else a *= 1 - 0.75 * rise;
       }
-      const generated = abs >= this.n0;
+      const generated = abs >= stream.n0;
       col.set(generated ? PICK_COLOR : UNIT_COLORS[abs % UNIT_COLORS.length]);
       pos.set(bu, by, zBead);
       scl.setScalar((1 + 0.35 * dwell) * (ro && rise > 0 ? 1 + 0.5 * rise : 1));
@@ -462,8 +569,8 @@ export class Flow {
       this.beads.setMatrixAt(j, mtx);
       this.beads.setColorAt(j, col.clone().multiplyScalar(2.2 * a));
 
-      const len = Math.max(0.001, u - entryU);
-      pos.set(entryU + len / 2, rowY(j), zBead);
+      const len = Math.max(0.001, u - startU);
+      pos.set(startU + len / 2, rowY(j), zBead);
       scl.set(len, 1, 1);
       mtx.compose(pos, quat, scl);
       this.trails.setMatrixAt(j, mtx);
@@ -475,7 +582,7 @@ export class Flow {
           this.cells.setMatrixAt(idx, zero);
           continue;
         }
-        const v = travelling ? this.valueOf(abs, c, i, frac) : this.vals[S - 1][abs * K + c];
+        const v = travelling ? this.valueOf(abs, c, ie, ie === i ? frac : 1) : this.vals[S - 1][abs * K + c];
         pos.set(bu - 0.2 - cw * (K - c - 0.5), by, zBead);
         scl.set(cw * 0.86, cellH * vecAmount, 1);
         mtx.compose(pos, quat, scl);
@@ -534,7 +641,7 @@ export class Flow {
     this.card.hidden = !showCard;
     if (showCard) {
       // 왼쪽 패널에 가리지 않도록, 들어오는 줄기 바로 위에 띄운다
-      const sp = this.view.project(u, 0.5, zBead);
+      const sp = this.view.project(u, cv + 0.5, zBead);
       const minX = window.innerWidth >= 760 ? 300 : 12;
       // 문장이 한 글자씩 찍힌 뒤 토크나이저로 들어간다
       const full = this.example.input.text ?? this.example.input.units.join('');
@@ -565,13 +672,13 @@ export class Flow {
       const abs = j + first;
       let text: string;
       if (asVector) {
-        const v = (c: number) => (travelling ? this.valueOf(abs, c, i, frac) : this.vals[S - 1][abs * K + c]);
+        const v = (c: number) => (travelling ? this.valueOf(abs, c, ie, ie === i ? frac : 1) : this.vals[S - 1][abs * K + c]);
         text = `[${num(v(0))} ${num(v(1))} ${num(v(2))} …]`;
-      } else if (this.iTok >= 0) text = String(this.ids[abs]);
-      else text = this.tokens[abs].replace(/^ /, '·');
-      el.classList.toggle('fl-id', !asVector && this.iTok >= 0);
+      } else if (this.tokAt[ie] >= 0) text = String(stream.ids[abs]);
+      else text = stream.tokens[abs].replace(/^ /, '·');
+      el.classList.toggle('fl-id', !asVector && this.tokAt[ie] >= 0);
       if (el.textContent !== text) el.textContent = text;
-      el.style.borderColor = abs >= this.n0 ? PICK_COLOR : UNIT_COLORS[abs % UNIT_COLORS.length];
+      el.style.borderColor = abs >= stream.n0 ? PICK_COLOR : UNIT_COLORS[abs % UNIT_COLORS.length];
       el.style.opacity = String(at[j].a * (1 - rise));
       el.style.transform = `translate(${Math.round(at[j].x - 12)}px, ${Math.round(at[j].y)}px) translate(-100%, -50%)`;
     });
@@ -580,7 +687,7 @@ export class Flow {
     const showOut = !travelling && rise > 0.5;
     this.outChip.hidden = !showOut;
     if (showOut) {
-      const sp = this.view.project(outU, 0, zBead);
+      const sp = this.view.project(outU, cv, zBead);
       const pct = step.candidates.find((c) => c[0] === step.pick)?.[1];
       this.outChip.textContent = step.pick.replace(/^ /, '·') + (pct ? `  ${Math.round(pct * 100)}%` : '');
       this.outChip.style.opacity = String(alpha * smooth((rise - 0.5) / 0.3));

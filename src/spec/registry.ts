@@ -175,6 +175,34 @@ export const LAYER_TYPES: Record<string, LayerType> = {
     desc: '각자 다른 것을 배운 피드포워드 망들입니다.',
     flow: '고른 전문가들이 표현을 가공합니다.',
   },
+  crossattention: {
+    label: '크로스 어텐션',
+    system: 'attention',
+    thick: 1.0,
+    desc: '질의는 이쪽 줄기에서, K와 V는 다른 줄기(예: 인코더의 출력)에서 가져오는 어텐션입니다. 두 줄기를 잇는 통로입니다.',
+    flow: '다른 줄기의 출력을 참고해 정보를 가져옵니다.',
+  },
+  concat: {
+    label: '이어 붙이기',
+    system: 'op',
+    thick: 0.3,
+    desc: '여러 갈래의 결과를 채널 방향으로 나란히 이어 붙입니다. 학습되는 가중치는 없습니다.',
+    flow: '갈래들의 결과를 이어 붙입니다.',
+  },
+  similarity: {
+    label: '유사도',
+    system: 'output',
+    thick: 0.4,
+    desc: '두 벡터가 얼마나 같은 방향을 가리키는지(코사인 유사도) 잽니다.',
+    flow: '두 벡터가 얼마나 닮았는지 잽니다.',
+  },
+  deconv: {
+    label: '전치 합성곱',
+    system: 'conv',
+    thick: 0.8,
+    desc: '합성곱을 거꾸로 해서 해상도를 키웁니다. 작은 특징 맵에서 큰 이미지를 만들어 낼 때 씁니다.',
+    flow: '해상도를 키우며 무늬를 그려 넣습니다.',
+  },
   flatten: {
     label: '펼치기',
     system: 'op',
@@ -360,6 +388,7 @@ export function ownParams(spec: NodeSpec): number | undefined {
     case 'positional':
       return spec.learned === false ? 0 : g('maxLen') && g('dim') ? g('maxLen')! * g('dim')! : undefined;
     case 'attention':
+    case 'crossattention':
       return g('dim') ? 4 * g('dim')! * g('dim')! + 4 * g('dim')! : undefined;
     case 'mlp':
       return g('dim') && g('hidden') ? 2 * g('dim')! * g('hidden')! + g('dim')! + g('hidden')! : undefined;
@@ -371,11 +400,14 @@ export function ownParams(spec: NodeSpec): number | undefined {
       if (spec.tied) return 0;
       return g('dim') && g('vocab') ? g('dim')! * g('vocab')! : undefined;
     case 'conv':
+    case 'deconv':
     case 'patchify': {
       const k = g('kernel') ?? g('patch');
       return k && g('cin') && g('cout') ? k * k * g('cin')! * g('cout')! + (spec.bias ? g('cout')! : 0) : undefined;
     }
     case 'tokenizer':
+    case 'concat':
+    case 'similarity':
     case 'flatten':
     case 'sample':
     case 'lrn':
@@ -400,7 +432,7 @@ export function formatParams(n: number): string {
 /** 학습되는 가중치가 있는 종류. 화면에서 앞면을 행렬로 그린다. */
 const WEIGHTED = new Set([
   'embedding', 'positional', 'patchify', 'attention', 'heads', 'mlp', 'moe', 'experts', 'router',
-  'norm', 'conv', 'linear', 'unembed', 'block', 'group',
+  'norm', 'conv', 'deconv', 'crossattention', 'linear', 'unembed', 'block', 'group',
 ]);
 export const hasWeights = (type: string) => WEIGHTED.has(type);
 
@@ -427,7 +459,10 @@ export function dimsOf(spec: NodeSpec): string {
     case 'unembed':
       return d && n(spec.vocab) ? `${d} × ${n(spec.vocab)}` : '';
     case 'conv':
+    case 'deconv':
       return n(spec.cin) && n(spec.cout) ? `${n(spec.cin)} → ${n(spec.cout)}` : '';
+    case 'crossattention':
+      return [n(spec.heads) ? `헤드 ${n(spec.heads)}` : '', d ? `${d} × ${d}` : ''].filter(Boolean).join(' · ');
     case 'patchify':
       return n(spec.patch) && n(spec.cout) ? `${n(spec.patch)}×${n(spec.patch)} → ${n(spec.cout)}` : '';
     case 'norm':
@@ -459,6 +494,10 @@ export const OPS: Record<string, string> = {
   add: 'x = x + (방금 계산한 값)',
   dropout: '추론 때는 그대로 통과',
   flatten: '격자 → 한 줄',
+  crossattention: 'x = softmax(Q·K′ᵀ / √d) · V′   K′, V′는 다른 줄기의 것',
+  concat: 'y = [a, b, c, …]',
+  similarity: '닮은 정도 = a·b ÷ (|a| |b|)',
+  deconv: 'y = 필터를 펼쳐 놓으며 더하기',
   sample: 'z = 평균 + 표준편차 × 무작위 값',
   lrn: 'x = x ÷ (이웃 채널 값의 크기)',
   softmax: 'p = exp(점수) / Σ exp(점수)',

@@ -41,6 +41,7 @@ npm run build
 | 판의 모양·행렬 무늬·앞면 글씨 | `src/three/slabs.ts` | `buildSlab`, `faceTexture` |
 | 카메라·펼치기·이름표·2D 보기 | `src/three/ModelView.ts` | `setFocus`, `autoFocus`, `flyToBox`, `updateLabels`, `setFlat` |
 | 잔차·순환 화살표 | `src/three/ModelView.ts` | `updateLinks` |
+| 갈래 배치, 멀리 잇는 화살표 | `src/layout/layout.ts`, `src/three/ModelView.ts` | `place`의 `parallel` 분기, `updateModelLinks`, `updateLaneSpines` |
 | 재생(속도·줄기·숫자·이름표) | `src/three/Flow.ts` | 생성자의 `durs`/`lead`, `render`, `valueAt`, `makeValues` |
 | 재생 패널·설명 패널·상단 바 | `src/ui/Viewer.tsx` | `FlowBar`, `ValueView`, `Inspector` |
 | 첫 화면·탭·모델 카드·시기 구역 | `src/ui/Gallery.tsx`, `src/three/Mini.ts` | `Gallery`, `ERAS`, `MiniGallery` |
@@ -92,6 +93,8 @@ scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들
 
 **재생.** `Flow`의 장면은 시간 `t`의 순수 함수입니다(`render(t)`). 그래서 재생 막대를 아무 데로 옮겨도 같은 장면이 나옵니다. 단계 목록은 `stagesOf(root)`(아무것도 펼치지 않았을 때 보이는 순서)이고, `loop`는 같은 단계를 여러 번 넣습니다. 표현은 문장 → 토큰 번호 → 벡터 → 점수 → 확률 순으로 바뀌며, 바뀌는 지점은 `iTok`, `iVec`, `iLogit`, `iProb`입니다.
 
+**갈래.** `parallel`의 갈래는 세로로 나뉜 줄(lane)에 놓입니다. 배치의 `Box.v`가 세로 중심이고, 갈래 밖은 0입니다. 재생은 갈래를 차례로 지나가며(위 갈래부터), 갈래가 바뀔 때 줄기가 사라졌다가 새 갈래의 줄기로 나타납니다. `Flow`의 "구간"은 같은 갈래에 속한 연속된 단계들이고, 토큰화·벡터화 지점을 구간마다 따로 가집니다.
+
 **2D 보기.** 카메라를 따로 두지 않고, 화각을 아주 좁혀 정면에서 멀리 보는 방식입니다(`setFlat`). 그래서 나머지 코드는 3D와 같습니다.
 
 **주소.** `#모델id`는 모델 화면, `#tech`는 세부 기술 탭, 해시가 없으면 모델 구조 탭입니다. 단순한 `#이름`만 씁니다.
@@ -139,9 +142,17 @@ scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들
 - `residual`: `body`를 감싸는 잔차 연결. 위로 넘어가는 화살표와 ⊕ 가 자동으로 붙음.
 - `loop`: `body`를 같은 가중치로 `count`번 통과. 아래로 되돌아가는 화살표가 붙고, 재생할 때도 그만큼 다시 지나감.
 - `group`: `body`를 하나로 묶어 펼칠 수 있는 묶음.
+- `parallel`: `branches`(각각 `id`, `label`, `body`)를 위아래로 나란히 놓음. 인코더·디코더, 두 탑, Inception 가지에 씀.
 
-레이어 종류: `tokenizer` `embedding` `positional` `patchify` `attention` `mlp` `moe` `norm` `lrn` `conv` `pool`
-`linear` `unembed` `activation` `dropout` `flatten` `sample` `softmax` `input` `output`.
+모델 최상위의 `links`는 멀리 떨어진 노드를 잇는 화살표입니다. `from`·`to`는 노드 id를 `/`로 이은 경로입니다(갈래 안은 `갈래묶음id/갈래id/노드id`).
+같은 줄에 있으면 위로 넘어가는 호가 되고(U-Net), 다른 갈래에 있으면 갈래 사이로 내려갑니다. `to`가 `repeat`이면 층마다 가지를 칩니다(크로스 어텐션).
+
+```json
+"links": [{ "from": "ed/enc/layers", "to": "ed/dec/layers", "label": "인코더 출력 → 크로스 어텐션" }]
+```
+
+레이어 종류: `tokenizer` `embedding` `positional` `patchify` `attention` `crossattention` `mlp` `moe` `norm` `lrn`
+`conv` `deconv` `pool` `linear` `unembed` `activation` `dropout` `flatten` `concat` `sample` `similarity` `softmax` `input` `output`.
 목록에 없는 종류를 적어도 기본 모양으로 그려집니다.
 
 ### 흐름 예시
@@ -164,6 +175,7 @@ scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들
 
 - `input.units`: 층을 지나갈 줄기 하나하나(토큰, 이미지 조각 등). 최대 24개.
 - `input.ids`: 토큰 번호(선택). 없으면 화면용 임의 번호를 씁니다.
+- `streams`: 갈래마다 다른 줄기가 지나갈 때 씁니다. 키는 갈래 경로(`ed/dec`), 값은 `units`와 선택 항목 `ids`, `grow`. `grow`가 참인 갈래에 고른 토큰이 붙습니다(디코더).
 - `output.kind`: `generate`(고른 토큰을 붙이고 다시 통과), `classify`, `fill`, `reconstruct`.
 - `output.readout`: 결과를 읽는 줄기. `last`, `first`, `pooled`(전부), 또는 순번.
 - `output.steps`: 통과 한 번마다 고른 값과 후보 확률(작성자가 적는 예시 값).
@@ -183,5 +195,6 @@ scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들
 
 ## 아직 없는 것
 
-- 갈래가 나뉘는 구조(인코더-디코더, U-Net, Inception)는 양식에 없습니다. 지금은 한 줄로 이어지는 구조와 잔차 연결, 반복, 순환만 표현합니다.
+- 갈래 안의 계산이 동시에 일어나는 구조(Inception 가지)도 재생에서는 묶음 하나를 통째로 지나가는 것으로만 보여줍니다.
+- Stable Diffusion처럼 여러 모델을 엮어 반복 실행하는 구성은 아직 넣지 않았습니다.
 - GLM-5.4 스펙은 가중치와 설정 파일이 공개되기 전의 2차 자료 기준입니다. 공개되면 `src/models/glm-5-4.json`의 숫자를 고쳐야 합니다.
