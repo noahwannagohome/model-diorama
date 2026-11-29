@@ -1,0 +1,490 @@
+{
+  "id": "unet",
+  "name": "U-Net",
+  "family": "합성곱 신경망 (분할)",
+  "group": "CNN",
+  "org": "프라이부르크 대학교",
+  "year": 2015,
+  "params": "약 31M",
+  "summary": "이미지의 픽셀 하나하나를 분류하는 모델입니다. 해상도를 줄이며 내려갔다가 다시 키우며 올라오고, 같은 높이끼리 건너뛰기 연결로 이어 세밀한 위치 정보를 되살립니다. 이후 이미지 생성(확산) 모델의 뼈대가 되었습니다.",
+  "graph": [
+    {
+      "id": "down1",
+      "type": "group",
+      "label": "내려가기 1 · 64채널",
+      "footprint": 1.0,
+      "thickness": 1.0,
+      "desc": "3×3 합성곱 두 번으로 특징을 뽑습니다. 이 결과는 풀링으로 내려가는 한편, 건너뛰기 연결로 같은 높이의 올라가기 단계에도 전달됩니다.",
+      "body": [
+        {
+          "id": "c1",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 1,
+          "cout": 64,
+          "bias": true
+        },
+        {
+          "id": "r1",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "c2",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 64,
+          "cout": 64,
+          "bias": true
+        },
+        {
+          "id": "r2",
+          "type": "activation",
+          "activation": "ReLU"
+        }
+      ]
+    },
+    {
+      "id": "pool1",
+      "type": "pool",
+      "label": "최대 풀링",
+      "kernel": 2,
+      "stride": 2,
+      "footprint": 0.82
+    },
+    {
+      "id": "down2",
+      "type": "group",
+      "label": "내려가기 2 · 128채널",
+      "footprint": 0.82,
+      "thickness": 1.12,
+      "desc": "3×3 합성곱 두 번으로 특징을 뽑습니다. 이 결과는 풀링으로 내려가는 한편, 건너뛰기 연결로 같은 높이의 올라가기 단계에도 전달됩니다.",
+      "body": [
+        {
+          "id": "c1",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 64,
+          "cout": 128,
+          "bias": true
+        },
+        {
+          "id": "r1",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "c2",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 128,
+          "cout": 128,
+          "bias": true
+        },
+        {
+          "id": "r2",
+          "type": "activation",
+          "activation": "ReLU"
+        }
+      ]
+    },
+    {
+      "id": "pool2",
+      "type": "pool",
+      "label": "최대 풀링",
+      "kernel": 2,
+      "stride": 2,
+      "footprint": 0.66
+    },
+    {
+      "id": "down3",
+      "type": "group",
+      "label": "내려가기 3 · 256채널",
+      "footprint": 0.66,
+      "thickness": 1.25,
+      "desc": "3×3 합성곱 두 번으로 특징을 뽑습니다. 이 결과는 풀링으로 내려가는 한편, 건너뛰기 연결로 같은 높이의 올라가기 단계에도 전달됩니다.",
+      "body": [
+        {
+          "id": "c1",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 128,
+          "cout": 256,
+          "bias": true
+        },
+        {
+          "id": "r1",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "c2",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 256,
+          "cout": 256,
+          "bias": true
+        },
+        {
+          "id": "r2",
+          "type": "activation",
+          "activation": "ReLU"
+        }
+      ]
+    },
+    {
+      "id": "pool3",
+      "type": "pool",
+      "label": "최대 풀링",
+      "kernel": 2,
+      "stride": 2,
+      "footprint": 0.52
+    },
+    {
+      "id": "down4",
+      "type": "group",
+      "label": "내려가기 4 · 512채널",
+      "footprint": 0.52,
+      "thickness": 1.4,
+      "desc": "3×3 합성곱 두 번으로 특징을 뽑습니다. 이 결과는 풀링으로 내려가는 한편, 건너뛰기 연결로 같은 높이의 올라가기 단계에도 전달됩니다.",
+      "body": [
+        {
+          "id": "c1",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 256,
+          "cout": 512,
+          "bias": true
+        },
+        {
+          "id": "r1",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "c2",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 512,
+          "cout": 512,
+          "bias": true
+        },
+        {
+          "id": "r2",
+          "type": "activation",
+          "activation": "ReLU"
+        }
+      ]
+    },
+    {
+      "id": "pool4",
+      "type": "pool",
+      "label": "최대 풀링",
+      "kernel": 2,
+      "stride": 2,
+      "footprint": 0.42
+    },
+    {
+      "id": "bottom",
+      "type": "group",
+      "label": "바닥 · 1024채널",
+      "footprint": 0.42,
+      "thickness": 1.55,
+      "desc": "해상도가 가장 낮고 채널이 가장 많은 곳입니다. 이미지 전체의 맥락이 모입니다.",
+      "body": [
+        {
+          "id": "c1",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 512,
+          "cout": 1024,
+          "bias": true
+        },
+        {
+          "id": "r1",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "c2",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 1024,
+          "cout": 1024,
+          "bias": true
+        },
+        {
+          "id": "r2",
+          "type": "activation",
+          "activation": "ReLU"
+        }
+      ]
+    },
+    {
+      "id": "up1",
+      "type": "group",
+      "label": "올라가기 1 · 512채널",
+      "footprint": 0.52,
+      "thickness": 1.4,
+      "desc": "해상도를 두 배로 키우고, 건너뛰기 연결로 온 같은 높이의 특징 맵을 이어 붙인 뒤 합성곱 두 번으로 다듬습니다.",
+      "body": [
+        {
+          "id": "up",
+          "type": "deconv",
+          "label": "2×2 업 합성곱",
+          "kernel": 2,
+          "cin": 1024,
+          "cout": 512,
+          "bias": true
+        },
+        {
+          "id": "cat",
+          "type": "concat",
+          "desc": "내려가는 길에서 건너온 특징 맵을 이어 붙입니다. 풀링으로 잃은 세밀한 위치 정보를 여기서 되찾습니다."
+        },
+        {
+          "id": "c1",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 1024,
+          "cout": 512,
+          "bias": true
+        },
+        {
+          "id": "r1",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "c2",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 512,
+          "cout": 512,
+          "bias": true
+        },
+        {
+          "id": "r2",
+          "type": "activation",
+          "activation": "ReLU"
+        }
+      ]
+    },
+    {
+      "id": "up2",
+      "type": "group",
+      "label": "올라가기 2 · 256채널",
+      "footprint": 0.66,
+      "thickness": 1.25,
+      "desc": "해상도를 두 배로 키우고, 건너뛰기 연결로 온 같은 높이의 특징 맵을 이어 붙인 뒤 합성곱 두 번으로 다듬습니다.",
+      "body": [
+        {
+          "id": "up",
+          "type": "deconv",
+          "label": "2×2 업 합성곱",
+          "kernel": 2,
+          "cin": 512,
+          "cout": 256,
+          "bias": true
+        },
+        {
+          "id": "cat",
+          "type": "concat",
+          "desc": "내려가는 길에서 건너온 특징 맵을 이어 붙입니다. 풀링으로 잃은 세밀한 위치 정보를 여기서 되찾습니다."
+        },
+        {
+          "id": "c1",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 512,
+          "cout": 256,
+          "bias": true
+        },
+        {
+          "id": "r1",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "c2",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 256,
+          "cout": 256,
+          "bias": true
+        },
+        {
+          "id": "r2",
+          "type": "activation",
+          "activation": "ReLU"
+        }
+      ]
+    },
+    {
+      "id": "up3",
+      "type": "group",
+      "label": "올라가기 3 · 128채널",
+      "footprint": 0.82,
+      "thickness": 1.12,
+      "desc": "해상도를 두 배로 키우고, 건너뛰기 연결로 온 같은 높이의 특징 맵을 이어 붙인 뒤 합성곱 두 번으로 다듬습니다.",
+      "body": [
+        {
+          "id": "up",
+          "type": "deconv",
+          "label": "2×2 업 합성곱",
+          "kernel": 2,
+          "cin": 256,
+          "cout": 128,
+          "bias": true
+        },
+        {
+          "id": "cat",
+          "type": "concat",
+          "desc": "내려가는 길에서 건너온 특징 맵을 이어 붙입니다. 풀링으로 잃은 세밀한 위치 정보를 여기서 되찾습니다."
+        },
+        {
+          "id": "c1",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 256,
+          "cout": 128,
+          "bias": true
+        },
+        {
+          "id": "r1",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "c2",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 128,
+          "cout": 128,
+          "bias": true
+        },
+        {
+          "id": "r2",
+          "type": "activation",
+          "activation": "ReLU"
+        }
+      ]
+    },
+    {
+      "id": "up4",
+      "type": "group",
+      "label": "올라가기 4 · 64채널",
+      "footprint": 1.0,
+      "thickness": 1.0,
+      "desc": "해상도를 두 배로 키우고, 건너뛰기 연결로 온 같은 높이의 특징 맵을 이어 붙인 뒤 합성곱 두 번으로 다듬습니다.",
+      "body": [
+        {
+          "id": "up",
+          "type": "deconv",
+          "label": "2×2 업 합성곱",
+          "kernel": 2,
+          "cin": 128,
+          "cout": 64,
+          "bias": true
+        },
+        {
+          "id": "cat",
+          "type": "concat",
+          "desc": "내려가는 길에서 건너온 특징 맵을 이어 붙입니다. 풀링으로 잃은 세밀한 위치 정보를 여기서 되찾습니다."
+        },
+        {
+          "id": "c1",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 128,
+          "cout": 64,
+          "bias": true
+        },
+        {
+          "id": "r1",
+          "type": "activation",
+          "activation": "ReLU"
+        },
+        {
+          "id": "c2",
+          "type": "conv",
+          "kernel": 3,
+          "cin": 64,
+          "cout": 64,
+          "bias": true
+        },
+        {
+          "id": "r2",
+          "type": "activation",
+          "activation": "ReLU"
+        }
+      ]
+    },
+    {
+      "id": "out",
+      "type": "conv",
+      "label": "1×1 합성곱",
+      "kernel": 1,
+      "cin": 64,
+      "cout": 2,
+      "bias": true,
+      "desc": "픽셀마다 두 가지 분류(세포, 배경)의 점수를 냅니다.",
+      "thickness": 0.6
+    }
+  ],
+  "links": [
+    {
+      "from": "down4",
+      "to": "up1/cat"
+    },
+    {
+      "from": "down3",
+      "to": "up2/cat"
+    },
+    {
+      "from": "down2",
+      "to": "up3/cat"
+    },
+    {
+      "from": "down1",
+      "to": "up4/cat",
+      "label": "건너뛰기 연결"
+    }
+  ],
+  "examples": [
+    {
+      "id": "cells",
+      "title": "세포 사진 분할",
+      "input": {
+        "kind": "image",
+        "text": "현미경 세포 사진 (572×572)",
+        "units": [
+          "이미지 1장"
+        ]
+      },
+      "output": {
+        "kind": "classify",
+        "readout": "pooled",
+        "steps": [
+          {
+            "pick": "픽셀별 분류 지도",
+            "candidates": [
+              [
+                "배경으로 분류된 픽셀",
+                0.63
+              ],
+              [
+                "세포로 분류된 픽셀",
+                0.37
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "bottom": "해상도는 가장 낮지만 이미지 전체를 한눈에 보는 곳입니다.",
+        "up1": "초록 화살표로 건너온 특징 맵을 이어 붙여, 줄이면서 잃은 위치 정보를 되찾습니다."
+      }
+    }
+  ]
+}

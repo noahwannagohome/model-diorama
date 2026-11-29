@@ -1,0 +1,321 @@
+{
+  "id": "whisper-base",
+  "name": "Whisper base",
+  "family": "인코더-디코더 트랜스포머 (음성)",
+  "group": "트랜스포머",
+  "org": "OpenAI",
+  "year": 2022,
+  "params": "약 74M",
+  "summary": "음성을 글로 받아 적는 모델입니다. 인코더가 30초 분량의 소리(스펙트로그램)를 읽고, 디코더가 그것을 참고해 글을 한 토큰씩 씁니다. 구조는 원조 Transformer와 같고 입력만 소리로 바뀌었습니다.",
+  "graph": [
+    {
+      "id": "ed",
+      "type": "parallel",
+      "branches": [
+        {
+          "id": "enc",
+          "label": "소리 인코더",
+          "body": [
+            {
+              "id": "conv1",
+              "type": "conv",
+              "label": "합성곱 1",
+              "kernel": 3,
+              "cin": 80,
+              "cout": 512,
+              "desc": "주파수 대역 80개짜리 스펙트로그램(3,000칸)을 512차원으로 바꿉니다. 1차원 합성곱입니다.",
+              "params": 123392
+            },
+            {
+              "id": "g1",
+              "type": "activation",
+              "activation": "GELU"
+            },
+            {
+              "id": "conv2",
+              "type": "conv",
+              "label": "합성곱 2",
+              "kernel": 3,
+              "stride": 2,
+              "cin": 512,
+              "cout": 512,
+              "desc": "두 칸씩 건너뛰어 길이를 3,000에서 1,500으로 줄입니다.",
+              "params": 786944
+            },
+            {
+              "id": "g2",
+              "type": "activation",
+              "activation": "GELU"
+            },
+            {
+              "id": "pos",
+              "type": "positional",
+              "label": "위치 인코딩",
+              "desc": "사인·코사인 함수로 만든 값을 더합니다.",
+              "params": 0
+            },
+            {
+              "id": "layers",
+              "type": "repeat",
+              "count": 6,
+              "label": "인코더 층",
+              "unit": "인코더 층",
+              "body": [
+                {
+                  "id": "res1",
+                  "type": "residual",
+                  "body": [
+                    {
+                      "id": "n1",
+                      "type": "norm",
+                      "variant": "LayerNorm",
+                      "dim": 512
+                    },
+                    {
+                      "id": "attn",
+                      "type": "attention",
+                      "label": "셀프 어텐션",
+                      "heads": 8,
+                      "dim": 512
+                    }
+                  ]
+                },
+                {
+                  "id": "res2",
+                  "type": "residual",
+                  "body": [
+                    {
+                      "id": "n2",
+                      "type": "norm",
+                      "variant": "LayerNorm",
+                      "dim": 512
+                    },
+                    {
+                      "id": "mlp",
+                      "type": "mlp",
+                      "dim": 512,
+                      "hidden": 2048,
+                      "activation": "GELU"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "nf",
+              "type": "norm",
+              "label": "최종 LayerNorm",
+              "variant": "LayerNorm",
+              "dim": 512
+            }
+          ]
+        },
+        {
+          "id": "dec",
+          "label": "글 디코더",
+          "body": [
+            {
+              "id": "emb",
+              "type": "embedding",
+              "label": "토큰 임베딩",
+              "vocab": 51865,
+              "dim": 512
+            },
+            {
+              "id": "pos",
+              "type": "positional",
+              "label": "위치 임베딩",
+              "maxLen": 448,
+              "dim": 512
+            },
+            {
+              "id": "layers",
+              "type": "repeat",
+              "count": 6,
+              "label": "디코더 층",
+              "unit": "디코더 층",
+              "body": [
+                {
+                  "id": "res1",
+                  "type": "residual",
+                  "body": [
+                    {
+                      "id": "n1",
+                      "type": "norm",
+                      "variant": "LayerNorm",
+                      "dim": 512
+                    },
+                    {
+                      "id": "attn",
+                      "type": "attention",
+                      "label": "마스크드 셀프 어텐션",
+                      "heads": 8,
+                      "dim": 512,
+                      "mask": "causal"
+                    }
+                  ]
+                },
+                {
+                  "id": "res2",
+                  "type": "residual",
+                  "body": [
+                    {
+                      "id": "n2",
+                      "type": "norm",
+                      "variant": "LayerNorm",
+                      "dim": 512
+                    },
+                    {
+                      "id": "cross",
+                      "type": "crossattention",
+                      "heads": 8,
+                      "dim": 512,
+                      "desc": "글을 쓰는 쪽이 소리의 어느 부분을 들을지 고르는 통로입니다."
+                    }
+                  ]
+                },
+                {
+                  "id": "res3",
+                  "type": "residual",
+                  "body": [
+                    {
+                      "id": "n3",
+                      "type": "norm",
+                      "variant": "LayerNorm",
+                      "dim": 512
+                    },
+                    {
+                      "id": "mlp",
+                      "type": "mlp",
+                      "dim": 512,
+                      "hidden": 2048,
+                      "activation": "GELU"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "nf",
+              "type": "norm",
+              "label": "최종 LayerNorm",
+              "variant": "LayerNorm",
+              "dim": 512
+            },
+            {
+              "id": "linear",
+              "type": "unembed",
+              "label": "출력 투영",
+              "dim": 512,
+              "vocab": 51865,
+              "tied": true
+            },
+            {
+              "id": "softmax",
+              "type": "softmax"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "ed/enc/nf",
+      "to": "ed/dec/layers",
+      "label": "소리의 표현 → 크로스 어텐션"
+    }
+  ],
+  "examples": [
+    {
+      "id": "hello",
+      "title": "음성 받아 적기",
+      "input": {
+        "kind": "image",
+        "text": "\"Hello world\"라고 말한 음성 (30초 칸에 맞춤)",
+        "units": [
+          "소리 조각 1",
+          "소리 조각 2",
+          "소리 조각 3",
+          "소리 조각 4",
+          "소리 조각 5",
+          "소리 조각 6"
+        ]
+      },
+      "streams": {
+        "ed/dec": {
+          "units": [
+            "<시작>",
+            "<영어>",
+            "<받아쓰기>"
+          ],
+          "grow": true
+        }
+      },
+      "output": {
+        "kind": "generate",
+        "readout": "last",
+        "steps": [
+          {
+            "pick": " Hello",
+            "candidates": [
+              [
+                " Hello",
+                0.91
+              ],
+              [
+                " Hallo",
+                0.03
+              ],
+              [
+                " Hey",
+                0.02
+              ],
+              [
+                " Hi",
+                0.01
+              ]
+            ]
+          },
+          {
+            "pick": " world",
+            "candidates": [
+              [
+                " world",
+                0.94
+              ],
+              [
+                " World",
+                0.03
+              ],
+              [
+                " word",
+                0.01
+              ]
+            ]
+          },
+          {
+            "pick": ".",
+            "candidates": [
+              [
+                ".",
+                0.72
+              ],
+              [
+                "!",
+                0.19
+              ],
+              [
+                "<끝>",
+                0.05
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "ed": "실제로는 소리 조각이 1,500개지만 화면에는 6개만 그렸습니다. 디코더는 '<영어>', '<받아쓰기>' 같은 특수 토큰으로 무엇을 할지 먼저 정한 뒤 글을 씁니다."
+      }
+    }
+  ]
+}

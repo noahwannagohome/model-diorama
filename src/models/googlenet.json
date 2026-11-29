@@ -1,0 +1,1073 @@
+{
+  "id": "googlenet",
+  "name": "GoogLeNet",
+  "family": "합성곱 신경망 (Inception)",
+  "group": "CNN",
+  "org": "Google",
+  "year": 2014,
+  "params": "약 7M",
+  "summary": "한 층에서 여러 크기의 필터를 나란히 쓰는 Inception 모듈을 쌓은 모델입니다. 1×1 합성곱으로 채널을 줄여, AlexNet보다 훨씬 깊으면서 파라미터는 훨씬 적습니다. 학습용 보조 분류기 두 개는 그리지 않았습니다.",
+  "graph": [
+    {
+      "id": "conv1",
+      "type": "conv",
+      "label": "7×7 합성곱",
+      "kernel": 7,
+      "stride": 2,
+      "cin": 3,
+      "cout": 64,
+      "bias": true,
+      "resolution": "224 → 112"
+    },
+    {
+      "id": "pool1",
+      "type": "pool",
+      "label": "최대 풀링",
+      "kernel": 3,
+      "stride": 2,
+      "resolution": "112 → 56",
+      "footprint": 0.85
+    },
+    {
+      "id": "lrn1",
+      "type": "lrn",
+      "footprint": 0.85
+    },
+    {
+      "id": "conv2r",
+      "type": "conv",
+      "label": "1×1 합성곱",
+      "kernel": 1,
+      "cin": 64,
+      "cout": 64,
+      "bias": true,
+      "footprint": 0.85
+    },
+    {
+      "id": "conv2",
+      "type": "conv",
+      "label": "3×3 합성곱",
+      "kernel": 3,
+      "cin": 64,
+      "cout": 192,
+      "bias": true,
+      "footprint": 0.85,
+      "thickness": 1.15
+    },
+    {
+      "id": "lrn2",
+      "type": "lrn",
+      "footprint": 0.85
+    },
+    {
+      "id": "pool2",
+      "type": "pool",
+      "label": "최대 풀링",
+      "kernel": 3,
+      "stride": 2,
+      "resolution": "56 → 28",
+      "footprint": 0.7
+    },
+    {
+      "id": "inc3a",
+      "type": "group",
+      "label": "Inception 3a · 256채널",
+      "footprint": 0.7,
+      "thickness": 1.15,
+      "desc": "같은 입력을 네 갈래로 보내 서로 다른 크기의 필터로 본 뒤, 결과를 이어 붙입니다. 3×3과 5×5 앞의 1×1 합성곱은 채널을 줄여 계산량을 아끼는 역할입니다. 각 합성곱 뒤에 ReLU가 붙습니다.",
+      "body": [
+        {
+          "id": "br",
+          "type": "parallel",
+          "branches": [
+            {
+              "id": "b1",
+              "label": "1×1",
+              "body": [
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 192,
+                  "cout": 64,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b3",
+              "label": "3×3",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 192,
+                  "cout": 96,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 3,
+                  "cin": 96,
+                  "cout": 128,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "label": "5×5",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 192,
+                  "cout": 16,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 5,
+                  "cin": 16,
+                  "cout": 32,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "풀링",
+              "body": [
+                {
+                  "id": "p",
+                  "type": "pool",
+                  "label": "3×3 최대 풀링",
+                  "kernel": 3,
+                  "stride": 1
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 192,
+                  "cout": 32,
+                  "bias": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cat",
+          "type": "concat"
+        }
+      ]
+    },
+    {
+      "id": "inc3b",
+      "type": "group",
+      "label": "Inception 3b · 480채널",
+      "footprint": 0.7,
+      "thickness": 1.15,
+      "desc": "같은 입력을 네 갈래로 보내 서로 다른 크기의 필터로 본 뒤, 결과를 이어 붙입니다. 3×3과 5×5 앞의 1×1 합성곱은 채널을 줄여 계산량을 아끼는 역할입니다. 각 합성곱 뒤에 ReLU가 붙습니다.",
+      "body": [
+        {
+          "id": "br",
+          "type": "parallel",
+          "branches": [
+            {
+              "id": "b1",
+              "label": "1×1",
+              "body": [
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 256,
+                  "cout": 128,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b3",
+              "label": "3×3",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 256,
+                  "cout": 128,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 3,
+                  "cin": 128,
+                  "cout": 192,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "label": "5×5",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 256,
+                  "cout": 32,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 5,
+                  "cin": 32,
+                  "cout": 96,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "풀링",
+              "body": [
+                {
+                  "id": "p",
+                  "type": "pool",
+                  "label": "3×3 최대 풀링",
+                  "kernel": 3,
+                  "stride": 1
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 256,
+                  "cout": 64,
+                  "bias": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cat",
+          "type": "concat"
+        }
+      ]
+    },
+    {
+      "id": "pool3",
+      "type": "pool",
+      "label": "최대 풀링",
+      "kernel": 3,
+      "stride": 2,
+      "resolution": "28 → 14",
+      "footprint": 0.56
+    },
+    {
+      "id": "inc4a",
+      "type": "group",
+      "label": "Inception 4a · 512채널",
+      "footprint": 0.56,
+      "thickness": 1.3,
+      "desc": "같은 입력을 네 갈래로 보내 서로 다른 크기의 필터로 본 뒤, 결과를 이어 붙입니다. 3×3과 5×5 앞의 1×1 합성곱은 채널을 줄여 계산량을 아끼는 역할입니다. 각 합성곱 뒤에 ReLU가 붙습니다.",
+      "body": [
+        {
+          "id": "br",
+          "type": "parallel",
+          "branches": [
+            {
+              "id": "b1",
+              "label": "1×1",
+              "body": [
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 480,
+                  "cout": 192,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b3",
+              "label": "3×3",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 480,
+                  "cout": 96,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 3,
+                  "cin": 96,
+                  "cout": 208,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "label": "5×5",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 480,
+                  "cout": 16,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 5,
+                  "cin": 16,
+                  "cout": 48,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "풀링",
+              "body": [
+                {
+                  "id": "p",
+                  "type": "pool",
+                  "label": "3×3 최대 풀링",
+                  "kernel": 3,
+                  "stride": 1
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 480,
+                  "cout": 64,
+                  "bias": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cat",
+          "type": "concat"
+        }
+      ]
+    },
+    {
+      "id": "inc4b",
+      "type": "group",
+      "label": "Inception 4b · 512채널",
+      "footprint": 0.56,
+      "thickness": 1.3,
+      "desc": "같은 입력을 네 갈래로 보내 서로 다른 크기의 필터로 본 뒤, 결과를 이어 붙입니다. 3×3과 5×5 앞의 1×1 합성곱은 채널을 줄여 계산량을 아끼는 역할입니다. 각 합성곱 뒤에 ReLU가 붙습니다.",
+      "body": [
+        {
+          "id": "br",
+          "type": "parallel",
+          "branches": [
+            {
+              "id": "b1",
+              "label": "1×1",
+              "body": [
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 512,
+                  "cout": 160,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b3",
+              "label": "3×3",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 512,
+                  "cout": 112,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 3,
+                  "cin": 112,
+                  "cout": 224,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "label": "5×5",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 512,
+                  "cout": 24,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 5,
+                  "cin": 24,
+                  "cout": 64,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "풀링",
+              "body": [
+                {
+                  "id": "p",
+                  "type": "pool",
+                  "label": "3×3 최대 풀링",
+                  "kernel": 3,
+                  "stride": 1
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 512,
+                  "cout": 64,
+                  "bias": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cat",
+          "type": "concat"
+        }
+      ]
+    },
+    {
+      "id": "inc4c",
+      "type": "group",
+      "label": "Inception 4c · 512채널",
+      "footprint": 0.56,
+      "thickness": 1.3,
+      "desc": "같은 입력을 네 갈래로 보내 서로 다른 크기의 필터로 본 뒤, 결과를 이어 붙입니다. 3×3과 5×5 앞의 1×1 합성곱은 채널을 줄여 계산량을 아끼는 역할입니다. 각 합성곱 뒤에 ReLU가 붙습니다.",
+      "body": [
+        {
+          "id": "br",
+          "type": "parallel",
+          "branches": [
+            {
+              "id": "b1",
+              "label": "1×1",
+              "body": [
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 512,
+                  "cout": 128,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b3",
+              "label": "3×3",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 512,
+                  "cout": 128,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 3,
+                  "cin": 128,
+                  "cout": 256,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "label": "5×5",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 512,
+                  "cout": 24,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 5,
+                  "cin": 24,
+                  "cout": 64,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "풀링",
+              "body": [
+                {
+                  "id": "p",
+                  "type": "pool",
+                  "label": "3×3 최대 풀링",
+                  "kernel": 3,
+                  "stride": 1
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 512,
+                  "cout": 64,
+                  "bias": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cat",
+          "type": "concat"
+        }
+      ]
+    },
+    {
+      "id": "inc4d",
+      "type": "group",
+      "label": "Inception 4d · 528채널",
+      "footprint": 0.56,
+      "thickness": 1.3,
+      "desc": "같은 입력을 네 갈래로 보내 서로 다른 크기의 필터로 본 뒤, 결과를 이어 붙입니다. 3×3과 5×5 앞의 1×1 합성곱은 채널을 줄여 계산량을 아끼는 역할입니다. 각 합성곱 뒤에 ReLU가 붙습니다.",
+      "body": [
+        {
+          "id": "br",
+          "type": "parallel",
+          "branches": [
+            {
+              "id": "b1",
+              "label": "1×1",
+              "body": [
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 512,
+                  "cout": 112,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b3",
+              "label": "3×3",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 512,
+                  "cout": 144,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 3,
+                  "cin": 144,
+                  "cout": 288,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "label": "5×5",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 512,
+                  "cout": 32,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 5,
+                  "cin": 32,
+                  "cout": 64,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "풀링",
+              "body": [
+                {
+                  "id": "p",
+                  "type": "pool",
+                  "label": "3×3 최대 풀링",
+                  "kernel": 3,
+                  "stride": 1
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 512,
+                  "cout": 64,
+                  "bias": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cat",
+          "type": "concat"
+        }
+      ]
+    },
+    {
+      "id": "inc4e",
+      "type": "group",
+      "label": "Inception 4e · 832채널",
+      "footprint": 0.56,
+      "thickness": 1.3,
+      "desc": "같은 입력을 네 갈래로 보내 서로 다른 크기의 필터로 본 뒤, 결과를 이어 붙입니다. 3×3과 5×5 앞의 1×1 합성곱은 채널을 줄여 계산량을 아끼는 역할입니다. 각 합성곱 뒤에 ReLU가 붙습니다.",
+      "body": [
+        {
+          "id": "br",
+          "type": "parallel",
+          "branches": [
+            {
+              "id": "b1",
+              "label": "1×1",
+              "body": [
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 528,
+                  "cout": 256,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b3",
+              "label": "3×3",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 528,
+                  "cout": 160,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 3,
+                  "cin": 160,
+                  "cout": 320,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "label": "5×5",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 528,
+                  "cout": 32,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 5,
+                  "cin": 32,
+                  "cout": 128,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "풀링",
+              "body": [
+                {
+                  "id": "p",
+                  "type": "pool",
+                  "label": "3×3 최대 풀링",
+                  "kernel": 3,
+                  "stride": 1
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 528,
+                  "cout": 128,
+                  "bias": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cat",
+          "type": "concat"
+        }
+      ]
+    },
+    {
+      "id": "pool4",
+      "type": "pool",
+      "label": "최대 풀링",
+      "kernel": 3,
+      "stride": 2,
+      "resolution": "14 → 7",
+      "footprint": 0.44
+    },
+    {
+      "id": "inc5a",
+      "type": "group",
+      "label": "Inception 5a · 832채널",
+      "footprint": 0.44,
+      "thickness": 1.45,
+      "desc": "같은 입력을 네 갈래로 보내 서로 다른 크기의 필터로 본 뒤, 결과를 이어 붙입니다. 3×3과 5×5 앞의 1×1 합성곱은 채널을 줄여 계산량을 아끼는 역할입니다. 각 합성곱 뒤에 ReLU가 붙습니다.",
+      "body": [
+        {
+          "id": "br",
+          "type": "parallel",
+          "branches": [
+            {
+              "id": "b1",
+              "label": "1×1",
+              "body": [
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 832,
+                  "cout": 256,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b3",
+              "label": "3×3",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 832,
+                  "cout": 160,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 3,
+                  "cin": 160,
+                  "cout": 320,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "label": "5×5",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 832,
+                  "cout": 32,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 5,
+                  "cin": 32,
+                  "cout": 128,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "풀링",
+              "body": [
+                {
+                  "id": "p",
+                  "type": "pool",
+                  "label": "3×3 최대 풀링",
+                  "kernel": 3,
+                  "stride": 1
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 832,
+                  "cout": 128,
+                  "bias": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cat",
+          "type": "concat"
+        }
+      ]
+    },
+    {
+      "id": "inc5b",
+      "type": "group",
+      "label": "Inception 5b · 1024채널",
+      "footprint": 0.44,
+      "thickness": 1.45,
+      "desc": "같은 입력을 네 갈래로 보내 서로 다른 크기의 필터로 본 뒤, 결과를 이어 붙입니다. 3×3과 5×5 앞의 1×1 합성곱은 채널을 줄여 계산량을 아끼는 역할입니다. 각 합성곱 뒤에 ReLU가 붙습니다.",
+      "body": [
+        {
+          "id": "br",
+          "type": "parallel",
+          "branches": [
+            {
+              "id": "b1",
+              "label": "1×1",
+              "body": [
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 832,
+                  "cout": 384,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b3",
+              "label": "3×3",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 832,
+                  "cout": 192,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 3,
+                  "cin": 192,
+                  "cout": 384,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "label": "5×5",
+              "body": [
+                {
+                  "id": "r",
+                  "type": "conv",
+                  "label": "1×1 줄이기",
+                  "kernel": 1,
+                  "cin": 832,
+                  "cout": 48,
+                  "bias": true
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 5,
+                  "cin": 48,
+                  "cout": 128,
+                  "bias": true
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "풀링",
+              "body": [
+                {
+                  "id": "p",
+                  "type": "pool",
+                  "label": "3×3 최대 풀링",
+                  "kernel": 3,
+                  "stride": 1
+                },
+                {
+                  "id": "c",
+                  "type": "conv",
+                  "kernel": 1,
+                  "cin": 832,
+                  "cout": 128,
+                  "bias": true
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cat",
+          "type": "concat"
+        }
+      ]
+    },
+    {
+      "id": "avgpool",
+      "type": "pool",
+      "label": "전역 평균 풀링",
+      "resolution": "7×7 → 1×1",
+      "footprint": 0.3
+    },
+    {
+      "id": "drop",
+      "type": "dropout",
+      "footprint": 0.3
+    },
+    {
+      "id": "fc",
+      "type": "linear",
+      "label": "완전 연결 층",
+      "in": 1024,
+      "out": 1000,
+      "footprint": 0.3
+    },
+    {
+      "id": "softmax",
+      "type": "softmax",
+      "footprint": 0.3
+    }
+  ],
+  "examples": [
+    {
+      "id": "bird",
+      "title": "새 사진 분류",
+      "input": {
+        "kind": "image",
+        "text": "새 사진 (224×224)",
+        "units": [
+          "R",
+          "G",
+          "B"
+        ]
+      },
+      "output": {
+        "kind": "classify",
+        "readout": "pooled",
+        "steps": [
+          {
+            "pick": "홍방울새",
+            "candidates": [
+              [
+                "홍방울새",
+                0.74
+              ],
+              [
+                "되새",
+                0.13
+              ],
+              [
+                "참새",
+                0.06
+              ],
+              [
+                "박새",
+                0.03
+              ],
+              [
+                "굴뚝새",
+                0.01
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "inc3a": "입력이 네 갈래로 나뉘어 1×1, 3×3, 5×5 필터와 풀링을 따로 지난 뒤 다시 합쳐집니다. 두 번 누르면 안쪽 갈래가 보입니다."
+      }
+    }
+  ]
+}

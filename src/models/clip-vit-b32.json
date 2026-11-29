@@ -1,0 +1,278 @@
+{
+  "id": "clip-vit-b32",
+  "name": "CLIP ViT-B/32",
+  "family": "이미지·글 두 탑 모델",
+  "group": "트랜스포머",
+  "org": "OpenAI",
+  "year": 2021,
+  "params": "약 151M",
+  "summary": "이미지와 글을 각각 다른 인코더로 읽어 같은 512차원 공간의 벡터로 만든 뒤, 두 벡터가 얼마나 닮았는지 비교하는 모델입니다. 짝이 맞는 이미지와 글은 가깝게, 아닌 것은 멀게 되도록 학습했습니다. 이미지 생성 모델이 글을 이해하는 부품으로도 쓰입니다.",
+  "graph": [
+    {
+      "id": "towers",
+      "type": "parallel",
+      "branches": [
+        {
+          "id": "image",
+          "label": "이미지 인코더",
+          "body": [
+            {
+              "id": "patch",
+              "type": "patchify",
+              "label": "패치 분할 + 투영",
+              "patch": 32,
+              "patches": 49,
+              "cin": 3,
+              "cout": 768,
+              "desc": "224×224 이미지를 32×32 조각 49개로 자릅니다."
+            },
+            {
+              "id": "cls",
+              "type": "embedding",
+              "label": "[CLS] 토큰과 위치",
+              "params": 39168,
+              "desc": "맨 앞에 [CLS] 벡터를 붙이고 위치 임베딩을 더합니다."
+            },
+            {
+              "id": "pre",
+              "type": "norm",
+              "variant": "LayerNorm",
+              "dim": 768
+            },
+            {
+              "id": "blocks",
+              "type": "repeat",
+              "count": 12,
+              "label": "인코더 블록",
+              "unit": "블록",
+              "body": [
+                {
+                  "id": "res1",
+                  "type": "residual",
+                  "body": [
+                    {
+                      "id": "n1",
+                      "type": "norm",
+                      "variant": "LayerNorm",
+                      "dim": 768
+                    },
+                    {
+                      "id": "attn",
+                      "type": "attention",
+                      "heads": 12,
+                      "dim": 768
+                    }
+                  ]
+                },
+                {
+                  "id": "res2",
+                  "type": "residual",
+                  "body": [
+                    {
+                      "id": "n2",
+                      "type": "norm",
+                      "variant": "LayerNorm",
+                      "dim": 768
+                    },
+                    {
+                      "id": "mlp",
+                      "type": "mlp",
+                      "dim": 768,
+                      "hidden": 3072,
+                      "activation": "GELU"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "post",
+              "type": "norm",
+              "label": "최종 LayerNorm",
+              "variant": "LayerNorm",
+              "dim": 768
+            },
+            {
+              "id": "proj",
+              "type": "linear",
+              "label": "공통 공간으로 투영",
+              "in": 768,
+              "out": 512,
+              "params": 393216,
+              "desc": "[CLS] 자리의 벡터를 512차원으로 바꿉니다."
+            }
+          ]
+        },
+        {
+          "id": "text",
+          "label": "글 인코더",
+          "body": [
+            {
+              "id": "tok",
+              "type": "tokenizer",
+              "label": "BPE 토크나이저",
+              "vocab": 49408
+            },
+            {
+              "id": "emb",
+              "type": "embedding",
+              "label": "토큰 임베딩",
+              "vocab": 49408,
+              "dim": 512
+            },
+            {
+              "id": "pos",
+              "type": "positional",
+              "label": "위치 임베딩",
+              "maxLen": 77,
+              "dim": 512
+            },
+            {
+              "id": "blocks",
+              "type": "repeat",
+              "count": 12,
+              "label": "인코더 블록",
+              "unit": "블록",
+              "body": [
+                {
+                  "id": "res1",
+                  "type": "residual",
+                  "body": [
+                    {
+                      "id": "n1",
+                      "type": "norm",
+                      "variant": "LayerNorm",
+                      "dim": 512
+                    },
+                    {
+                      "id": "attn",
+                      "type": "attention",
+                      "heads": 8,
+                      "dim": 512,
+                      "mask": "causal"
+                    }
+                  ]
+                },
+                {
+                  "id": "res2",
+                  "type": "residual",
+                  "body": [
+                    {
+                      "id": "n2",
+                      "type": "norm",
+                      "variant": "LayerNorm",
+                      "dim": 512
+                    },
+                    {
+                      "id": "mlp",
+                      "type": "mlp",
+                      "dim": 512,
+                      "hidden": 2048,
+                      "activation": "GELU"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "post",
+              "type": "norm",
+              "label": "최종 LayerNorm",
+              "variant": "LayerNorm",
+              "dim": 512
+            },
+            {
+              "id": "proj",
+              "type": "linear",
+              "label": "공통 공간으로 투영",
+              "in": 512,
+              "out": 512,
+              "params": 262144,
+              "desc": "문장 끝 토큰 자리의 벡터를 512차원으로 바꿉니다."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sim",
+      "type": "similarity",
+      "label": "코사인 유사도",
+      "desc": "이미지 벡터와 글 벡터가 얼마나 같은 방향인지 잽니다. 후보 글이 여러 개면 가장 닮은 것을 고릅니다."
+    }
+  ],
+  "examples": [
+    {
+      "id": "dog",
+      "title": "글 후보 중 사진에 맞는 것 고르기",
+      "input": {
+        "kind": "image",
+        "text": "강아지 사진과 글 \"a photo of a dog\"",
+        "units": [
+          "이미지 벡터",
+          "글 벡터"
+        ]
+      },
+      "streams": {
+        "towers/image": {
+          "units": [
+            "[CLS]",
+            "조각 1",
+            "조각 2",
+            "조각 3",
+            "조각 4",
+            "조각 5",
+            "조각 6"
+          ]
+        },
+        "towers/text": {
+          "units": [
+            "<시작>",
+            "a",
+            " photo",
+            " of",
+            " a",
+            " dog",
+            "<끝>"
+          ],
+          "ids": [
+            49406,
+            320,
+            1125,
+            539,
+            320,
+            1929,
+            49407
+          ]
+        }
+      },
+      "output": {
+        "kind": "classify",
+        "readout": "pooled",
+        "steps": [
+          {
+            "pick": "a photo of a dog",
+            "candidates": [
+              [
+                "a photo of a dog",
+                0.93
+              ],
+              [
+                "a photo of a cat",
+                0.05
+              ],
+              [
+                "a photo of a car",
+                0.02
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "towers": "위쪽 줄은 사진을, 아래쪽 줄은 글을 읽습니다. 두 줄은 서로를 보지 않고 따로 계산합니다.",
+        "sim": "두 줄에서 나온 512차원 벡터 두 개를 비교합니다."
+      }
+    }
+  ]
+}

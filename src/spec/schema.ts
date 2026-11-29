@@ -17,6 +17,8 @@ export interface NodeSpec {
   unit?: string;
   /** repeat / residual / group 의 내부 노드 */
   body?: NodeSpec[];
+  /** parallel: 위아래로 나란히 놓을 갈래들 */
+  branches?: { id: string; label?: string; body: NodeSpec[] }[];
   /** 레이어를 펼쳤을 때 보여줄 내부 구조 (없으면 타입 기본값) */
   detail?: NodeSpec[];
   /** 판 면의 크기 배율 (하위 노드에 상속) */
@@ -45,6 +47,8 @@ export interface ExampleSpec {
     readout?: 'last' | 'first' | 'pooled' | number;
     steps: ExampleStep[];
   };
+  /** 갈래 id 경로 → 그 갈래를 지나는 줄기. grow가 참이면 고른 토큰이 여기에 붙는다 */
+  streams?: Record<string, { units: string[]; ids?: number[]; grow?: boolean }>;
   /** 최상위 노드 id → 그 단계에서 보여줄 설명 */
   notes?: Record<string, string>;
 }
@@ -60,6 +64,8 @@ export interface ModelSpec {
   params?: string;
   summary?: string;
   graph: NodeSpec[];
+  /** 멀리 떨어진 노드를 잇는 화살표. from·to는 노드 id를 /로 이은 경로 */
+  links?: { from: string; to: string; label?: string }[];
   examples?: ExampleSpec[];
 }
 
@@ -85,6 +91,11 @@ const nodeSchema: z.ZodType<NodeSpec> = z.lazy(() =>
       count: z.number().int().min(1).max(200).optional(),
       unit: z.string().optional(),
       body: z.array(nodeSchema).min(1).optional(),
+      branches: z
+        .array(z.object({ id: z.string().regex(/^[A-Za-z0-9_-]+$/), label: z.string().optional(), body: z.array(nodeSchema).min(1) }))
+        .min(2)
+        .max(6)
+        .optional(),
       detail: z.array(nodeSchema).min(1).optional(),
       footprint: z.number().min(0.15).max(2).optional(),
       thickness: z.number().min(0.3).max(3).optional(),
@@ -96,6 +107,8 @@ const nodeSchema: z.ZodType<NodeSpec> = z.lazy(() =>
         ctx.addIssue({ code: 'custom', path: ['count'], message: `${n.type} 노드에는 count가 필요합니다` });
       if (['repeat', 'residual', 'group', 'loop'].includes(n.type) && !n.body)
         ctx.addIssue({ code: 'custom', path: ['body'], message: `${n.type} 노드에는 body가 필요합니다` });
+      if (n.type === 'parallel' && !n.branches)
+        ctx.addIssue({ code: 'custom', path: ['branches'], message: 'parallel 노드에는 branches가 필요합니다' });
       for (const key of ['body', 'detail'] as const) {
         const seen = new Set<string>();
         (n[key] ?? []).forEach((c, i) => {
@@ -127,6 +140,9 @@ const exampleSchema = z.object({
     readout: z.union([z.enum(['last', 'first', 'pooled']), z.number().int().min(0)]).optional(),
     steps: z.array(stepSchema).min(1).max(12),
   }),
+  streams: z
+    .record(z.object({ units: z.array(z.string()).min(1).max(24), ids: z.array(z.number().int().nonnegative()).optional(), grow: z.boolean().optional() }))
+    .optional(),
   notes: z.record(z.string()).optional(),
 });
 
@@ -144,6 +160,7 @@ const modelSchema = z
     params: z.string().optional(),
     summary: z.string().optional(),
     graph: z.array(nodeSchema).min(1),
+    links: z.array(z.object({ from: z.string().min(1), to: z.string().min(1), label: z.string().optional() })).optional(),
     examples: z.array(exampleSchema).optional(),
   })
   .superRefine((m, ctx) => {

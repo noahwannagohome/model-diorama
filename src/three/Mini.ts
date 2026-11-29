@@ -56,12 +56,13 @@ export class MiniGallery {
         if (b.mode !== 'slab') continue;
         const slab = buildSlab(b.node, b.len, b.H, b.D, false);
         slab.obj.position.x = b.u - layout.length / 2;
+        slab.obj.position.y = b.v;
         slab.mats.forEach((m) => {
           m.transparent = false;
         });
         mats.push(...slab.mats);
         group.add(slab.obj);
-        height = Math.max(height, b.H);
+        height = Math.max(height, 2 * (Math.abs(b.v) + b.H / 2));
       }
       const pivot = new THREE.Group();
       pivot.add(group);

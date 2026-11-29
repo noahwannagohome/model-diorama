@@ -1351,3 +1351,24 @@ ul {
   font-size: 12.5px;
   color: var(--ink-3);
 }
+
+/* ───── 갈래 이름, 연결 화살표 설명 ───── */
+
+.lane-lbl,
+.link-lbl {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  will-change: transform;
+  text-shadow: 0 1px 5px #000, 0 0 12px #000;
+}
+.lane-lbl {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--lamp);
+}
+.link-lbl {
+  font-size: 11.5px;
+  color: #8ef0c9;
+}
