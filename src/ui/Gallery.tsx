@@ -40,6 +40,9 @@ export function Gallery({ tab, entries, onImport, onRemove }: Props) {
     { title: '내가 추가한 모델', span: '이 브라우저에만 저장됨', items: byYear.filter((e) => e.mine) },
   ].filter((sec) => sec.items.length);
 
+  // 미리보기 장치는 캔버스 하나에 한 번만 만든다. 정리하면 그 캔버스의 3D 컨텍스트가 버려져
+  // 다시 쓸 수 없으므로, 보여줄 모델이 바뀔 때는 목록만 바꾼다.
+  const miniRef = useRef<MiniGallery | null>(null);
   useEffect(() => {
     if (!canvasRef.current || tab !== 'models') return;
     let mini: MiniGallery;
@@ -48,15 +51,23 @@ export function Gallery({ tab, entries, onImport, onRemove }: Props) {
     } catch {
       return;
     }
-    mini.setItems(
+    miniRef.current = mini;
+    return () => {
+      miniRef.current = null;
+      mini.dispose();
+    };
+  }, [tab]);
+
+  const shownIds = valid.map((e) => e.id).join('|');
+  useEffect(() => {
+    miniRef.current?.setItems(
       valid.flatMap((e) => {
         const el = stageRefs.current.get(e.id);
         return el ? [{ el, model: e.model! }] : [];
       }),
     );
-    return () => mini.dispose();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [valid.map((e) => e.id).join('|'), tab]);
+  }, [shownIds, tab]);
 
   return (
     <div className="gallery">

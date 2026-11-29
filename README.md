@@ -189,7 +189,7 @@ scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들
 
 ## 함정
 
-- **캔버스 재사용 금지.** `MiniGallery`와 `ModelView`는 정리할 때 3D 컨텍스트를 버립니다. 같은 `<canvas>`로 다시 만들면 빈 화면이 됩니다. 탭을 오갈 때 캔버스를 새로 만드는 이유입니다(`Gallery.tsx`).
+- **캔버스 재사용 금지.** `MiniGallery`와 `ModelView`는 정리할 때 3D 컨텍스트를 버립니다. 같은 `<canvas>`로 다시 만들면 아무것도 그려지지 않습니다. 그래서 탭을 오갈 때는 캔버스를 새로 만들고, 갤러리의 묶음 필터처럼 캔버스가 그대로일 때는 `MiniGallery`를 다시 만들지 않고 `setItems`로 목록만 바꿉니다(`Gallery.tsx`).
 - **시간은 0 이상으로.** `useClock`의 첫 프레임 시간이 음수가 될 수 있어 0으로 막아 둡니다. 그림에서 `배열[floor(t) % n]` 같은 식이 깨지지 않게 하기 위해서입니다.
 - **글꼴이 늦게 오면** 판 앞면 글씨를 다시 그립니다(`ModelView` 생성자의 `document.fonts.load`).
 - **Artifact 게시용 페이지**는 `<head>` 없이 조각으로 만들어야 해서 `scripts/make-artifact.mjs`가 따로 있습니다. GitHub Pages는 `dist/`를 그대로 씁니다.
