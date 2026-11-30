@@ -4,11 +4,11 @@
  * 언어는 페이지를 여는 순간 한 번 정해지고, 바꿀 때는 페이지를 다시 연다.
  * 그래서 모듈 맨 위의 상수에서도 `L()`을 바로 쓸 수 있고, three.js 쪽 글씨도 따로 갱신할 필요가 없다.
  *
- * 정하는 순서: 배포 페이지의 `data-atlas-lang` → 주소의 `?lang=` → 저장한 선택 → 브라우저 언어.
+ * 정하는 순서: 배포 페이지의 `data-diorama-lang` → 주소의 `?lang=` → 저장한 선택 → 브라우저 언어.
  */
 export type Lang = 'ko' | 'en';
 
-const KEY = 'model-atlas:lang';
+const KEY = 'model-diorama:lang';
 const isLang = (v: unknown): v is Lang => v === 'ko' || v === 'en';
 
 function readStored(): string | null {
@@ -20,7 +20,7 @@ function readStored(): string | null {
 }
 
 function detect(): Lang {
-  const fixed = document.documentElement.dataset.atlasLang;
+  const fixed = document.documentElement.dataset.dioramaLang;
   if (isLang(fixed)) return fixed;
   const q = new URLSearchParams(location.search).get('lang');
   if (isLang(q)) return q;
@@ -50,12 +50,12 @@ export function switchLang(next: Lang) {
   } catch {
     /* 저장이 막혀 있으면 주소의 ?lang= 로만 유지된다 */
   }
-  const { atlasLang, atlasRoot, atlasRoute } = document.documentElement.dataset;
-  if (atlasLang && atlasRoot !== undefined) {
-    // atlasRoot: 이 페이지에서 사이트 맨 위(한국어 첫 화면)까지의 상대 경로
-    const route = decodeURIComponent(location.hash.slice(1)) || atlasRoute || '';
+  const { dioramaLang, dioramaRoot, dioramaRoute } = document.documentElement.dataset;
+  if (dioramaLang && dioramaRoot !== undefined) {
+    // dioramaRoot: 이 페이지에서 사이트 맨 위(한국어 첫 화면)까지의 상대 경로
+    const route = decodeURIComponent(location.hash.slice(1)) || dioramaRoute || '';
     const path = route === 'tech' ? 'tech/' : route ? 'models/' + encodeURIComponent(route) + '/' : '';
-    location.assign(atlasRoot + (next === 'en' ? 'en/' : '') + path);
+    location.assign(dioramaRoot + (next === 'en' ? 'en/' : '') + path);
     return;
   }
   const url = new URL(location.href);

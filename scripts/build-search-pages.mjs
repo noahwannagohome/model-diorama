@@ -2,8 +2,8 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 
-// 한국어 페이지는 사이트 맨 위에, 영어 페이지는 en/ 아래에 같은 구조로 만든다.
-const site = 'https://noahwannagohome.github.io/model-atlas/';
+// 한국어 페이지는 사이트 맨 위에, 영어 페이지는 en/ 아래에 같은 구조로 만든다. 운영 사이트는 Vercel.
+const site = 'https://modeldiorama.vercel.app/';
 const template = await readFile('dist/index.html', 'utf8');
 const modelDir = 'src/models';
 const files = (await readdir(modelDir)).filter((file) => file.endsWith('.json'));
@@ -23,32 +23,38 @@ const escape = (value) => String(value).replace(/[&<>"']/g, (char) => ({
 const TEXT = {
   ko: {
     locale: 'ko_KR',
-    siteName: '모델 아틀라스',
-    homeTitle: '모델 아틀라스 | 신경망·LLM 구조 3D 시각화',
+    siteName: '모델 디오라마',
+    altName: 'Model Diorama',
+    homeTitle: '모델 디오라마 | 신경망·LLM 구조 3D 시각화',
     homeDescription: 'LeNet부터 Transformer, DeepSeek-V3까지 신경망 모델의 구조를 3D와 2D로 탐색하세요. 입력이 각 층을 지나는 과정과 양자화, 병렬 처리, LLM 서빙 기술을 그림으로 살펴볼 수 있습니다.',
-    techTitle: '양자화·병렬 처리·LLM 서빙 기술 | 모델 아틀라스',
+    techTitle: '양자화·병렬 처리·LLM 서빙 기술 | 모델 디오라마',
     techHeading: '신경망과 LLM 서빙 세부 기술',
     techDescription: '어텐션과 MoE, 양자화, 텐서·데이터·전문가 병렬 처리, KV 캐시와 추론 성능 지표를 움직이는 그림으로 살펴보세요.',
     modelsHeading: '모델 구조',
     techLink: '세부 기술',
     backLink: '모델 구조 목록',
     year: (y) => y + '년',
-    modelTitle: (name) => name + ' 구조 시각화 | 모델 아틀라스',
+    modelTitle: (name) => name + ' 구조 시각화 | 모델 디오라마',
+    image: 'diorama-preview.png',
+    imageAlt: '모델 디오라마 · 신경망 구조 시각화',
     modelFallback: (name) => name + ' 모델의 구조를 3D와 2D로 살펴보세요.',
   },
   en: {
     locale: 'en_US',
-    siteName: 'Model Atlas',
-    homeTitle: 'Model Atlas | 3D visualization of neural network and LLM architectures',
+    siteName: 'Model Diorama',
+    altName: '모델 디오라마',
+    homeTitle: 'Model Diorama | 3D visualization of neural network and LLM architectures',
     homeDescription: 'Explore neural network architectures from LeNet to Transformer and DeepSeek-V3 in 3D and 2D. Watch an input pass through each layer, and see quantization, parallelism and LLM serving techniques illustrated.',
-    techTitle: 'Quantization, parallelism and LLM serving techniques | Model Atlas',
+    techTitle: 'Quantization, parallelism and LLM serving techniques | Model Diorama',
     techHeading: 'Techniques for neural networks and LLM serving',
     techDescription: 'Animated diagrams of attention and MoE, quantization, tensor/data/expert parallelism, the KV cache and inference performance metrics.',
     modelsHeading: 'Model architectures',
     techLink: 'Techniques',
     backLink: 'All models',
     year: (y) => String(y),
-    modelTitle: (name) => name + ' architecture visualization | Model Atlas',
+    modelTitle: (name) => name + ' architecture visualization | Model Diorama',
+    image: 'diorama-preview-en.png',
+    imageAlt: 'Model Diorama · neural network architecture visualization',
     modelFallback: (name) => 'Explore the architecture of ' + name + ' in 3D and 2D.',
   },
 };
@@ -64,6 +70,18 @@ async function writePage({ lang, path, route, title, heading, description, body 
   const root = '../'.repeat(depth(full)) || './';
   const home = '../'.repeat(depth(path)) || './';
   const alt = (l) => new URL((l === 'en' ? 'en/' : '') + path, site).href;
+  const langHome = new URL(prefix, site).href;
+  const schema = path ? {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: t.siteName, item: langHome },
+      { '@type': 'ListItem', position: 2, name: heading, item: url },
+    ],
+  } : {
+    '@context': 'https://schema.org', '@type': 'WebSite',
+    name: t.siteName, alternateName: t.altName, url: langHome, inLanguage: lang,
+  };
   const meta = [
     '<title>' + escape(title) + '</title>',
     '<meta name="description" content="' + escape(description) + '" />',
@@ -78,11 +96,16 @@ async function writePage({ lang, path, route, title, heading, description, body 
     '<meta property="og:title" content="' + escape(title) + '" />',
     '<meta property="og:description" content="' + escape(description) + '" />',
     '<meta property="og:url" content="' + url + '" />',
-    '<meta name="twitter:card" content="summary" />',
+    '<meta property="og:image" content="' + site + t.image + '" />',
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    '<meta property="og:image:alt" content="' + escape(t.imageAlt) + '" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
+    '<script type="application/ld+json">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>',
   ].join('\n    ');
   const html = template
-    .replace('<html lang="ko">', '<html lang="' + lang + '" data-atlas-lang="' + lang + '" data-atlas-route="' + route +
-      '" data-atlas-home="' + home + '" data-atlas-root="' + root + '">')
+    .replace('<html lang="ko">', '<html lang="' + lang + '" data-diorama-lang="' + lang + '" data-diorama-route="' + route +
+      '" data-diorama-home="' + home + '" data-diorama-root="' + root + '">')
     .replace(/(src|href)="\.\//g, '$1="' + root)
     .replace(/<title>.*?<\/title>/, () => meta)
     .replace('<div id="root"></div>', () => '<div id="root"><main><h1>' + escape(heading) + '</h1><p>' +
@@ -112,3 +135,5 @@ for (const lang of ['ko', 'en']) {
 await writeFile('dist/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   urls.map((url) => '  <url><loc>' + escape(url) + '</loc></url>').join('\n') + '\n</urlset>\n');
+
+await writeFile('dist/robots.txt', 'User-agent: *\nAllow: /\n\nSitemap: ' + site + 'sitemap.xml\n');
