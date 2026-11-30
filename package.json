@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/build-search-pages.mjs",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "artifact": "vite build && node scripts/make-artifact.mjs"

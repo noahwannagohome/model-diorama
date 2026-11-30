@@ -26,6 +26,8 @@ npm run typecheck
 npm run build
 ```
 
+빌드 시 `scripts/build-search-pages.mjs`가 기본 모델별 HTML, 세부 기술 페이지, 사이트맵을 생성합니다.
+
 `main` 브랜치에 올리면 `.github/workflows/pages.yml`이 빌드해서 GitHub Pages에 배포합니다.
 
 ## 작업별로 볼 파일
@@ -49,7 +51,7 @@ npm run build
 | 세부 기술 그림 | `src/ui/Techniques.tsx`, `src/ui/tech/more.tsx` | 그림 컴포넌트 이름 (`MoE`, `DSA`, …) |
 | 그림 공통 도구 | `src/ui/tech/kit.tsx` | `Svg`, `Txt`, `Rect`, `Line`, `Gpu`, `useClock` |
 | 스타일 | `src/styles.css` | 구역 주석 (`/* ───── 뷰어 ───── */` 등) |
-| 주소(해시) 처리, 내 모델 저장 | `src/ui/App.tsx`, `src/spec/load.ts` | `readHash`, `loadMine` |
+| 페이지 주소·기존 해시 처리, 내 모델 저장 | `src/ui/routes.ts`, `src/ui/App.tsx`, `src/spec/load.ts` | `readRoute`, `loadMine` |
 
 ## 코드 지도
 
@@ -70,7 +72,8 @@ src/
     Flow.ts             재생 (600줄): 시간 t → 장면
     Mini.ts             갤러리 카드의 미니어처
   ui/
-    App.tsx             해시로 화면 고르기
+    App.tsx             페이지 주소에 따라 화면 고르기
+    routes.ts           배포 페이지 경로와 해시 주소 처리
     Gallery.tsx         첫 화면과 탭
     Viewer.tsx          모델 화면의 패널들 (650줄)
     ImportDialog.tsx    스펙 붙여 넣기
@@ -97,7 +100,7 @@ scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들
 
 **2D 보기.** 카메라를 따로 두지 않고, 화각을 아주 좁혀 정면에서 멀리 보는 방식입니다(`setFlat`). 그래서 나머지 코드는 3D와 같습니다.
 
-**주소.** `#모델id`는 모델 화면, `#tech`는 세부 기술 탭, 해시가 없으면 모델 구조 탭입니다. 단순한 `#이름`만 씁니다.
+**주소.** GitHub Pages에서 기본 모델은 `models/모델id/`, 세부 기술은 `tech/`에 있습니다. 기존 `#모델id`·`#tech` 링크도 열립니다. 직접 추가한 모델과 단독 Artifact는 해시 주소를 씁니다.
 
 ## 스펙 양식
 
