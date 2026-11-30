@@ -1,0 +1,55 @@
+{
+  "family": "Variational Autoencoder",
+  "group": "Generative",
+  "org": "University of Amsterdam",
+  "params": "~820K",
+  "summary": "A model trained to compress its input into a small latent vector and then reconstruct it. Because it treats the latent vector as a probability distribution, sampling a new vector lets it create new data. The hidden size of 500 is the original paper's handwritten-digit setup; the latent dimension of 20 is an example.",
+  "graph": [
+    {
+      "id": "enc",
+      "label": "Encoder",
+      "desc": "Compresses the input into the mean and variance of a latent distribution.",
+      "body": [
+        { "id": "h", "label": "Hidden Layer" },
+        { "id": "stats", "label": "Mean and Variance", "desc": "Produces one mean and one variance for each of the 20 latent dimensions." }
+      ]
+    },
+    {
+      "id": "sample",
+      "label": "Sample Latent Vector",
+      "desc": "z = mean + standard deviation × random value. Injecting the randomness from outside is what makes training possible (reparameterization)."
+    },
+    {
+      "id": "dec",
+      "label": "Decoder",
+      "desc": "Rebuilds data at the original size from the latent vector.",
+      "body": [
+        { "id": "h", "label": "Hidden Layer" },
+        { "id": "out", "label": "Output Layer" }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "digit",
+      "title": "Reconstructing a handwritten digit",
+      "input": {
+        "text": "Handwritten digit '3' (28×28)",
+        "units": ["784 pixels"]
+      },
+      "output": {
+        "steps": [
+          {
+            "pick": "Reconstructed '3'",
+            "candidates": [["Similarity to original", 0.94]]
+          }
+        ]
+      },
+      "notes": {
+        "enc": "The 784 numbers shrink to 20 means and 20 variances.",
+        "sample": "This is the narrowest point. Just 20 numbers represent an entire image.",
+        "dec": "Builds 784 numbers back up from the 20."
+      }
+    }
+  ]
+}

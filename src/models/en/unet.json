@@ -1,0 +1,155 @@
+{
+  "family": "Convolutional Neural Network (Segmentation)",
+  "org": "University of Freiburg",
+  "params": "~31M",
+  "summary": "A model that classifies every single pixel of an image. It goes down while reducing the resolution and comes back up while enlarging it, and skip connections link stages at the same level to restore fine positional detail. It later became the backbone of image generation (diffusion) models.",
+  "graph": [
+    {
+      "id": "down1",
+      "label": "Down 1 · 64 channels",
+      "desc": "Extracts features with two 3×3 convolutions. The result goes down through pooling and is also passed through a skip connection to the up stage at the same level."
+    },
+    {
+      "id": "pool1",
+      "label": "Max Pooling"
+    },
+    {
+      "id": "down2",
+      "label": "Down 2 · 128 channels",
+      "desc": "Extracts features with two 3×3 convolutions. The result goes down through pooling and is also passed through a skip connection to the up stage at the same level."
+    },
+    {
+      "id": "pool2",
+      "label": "Max Pooling"
+    },
+    {
+      "id": "down3",
+      "label": "Down 3 · 256 channels",
+      "desc": "Extracts features with two 3×3 convolutions. The result goes down through pooling and is also passed through a skip connection to the up stage at the same level."
+    },
+    {
+      "id": "pool3",
+      "label": "Max Pooling"
+    },
+    {
+      "id": "down4",
+      "label": "Down 4 · 512 channels",
+      "desc": "Extracts features with two 3×3 convolutions. The result goes down through pooling and is also passed through a skip connection to the up stage at the same level."
+    },
+    {
+      "id": "pool4",
+      "label": "Max Pooling"
+    },
+    {
+      "id": "bottom",
+      "label": "Bottom · 1024 channels",
+      "desc": "The point with the lowest resolution and the most channels. Context from the whole image gathers here."
+    },
+    {
+      "id": "up1",
+      "label": "Up 1 · 512 channels",
+      "desc": "Doubles the resolution, concatenates the same-level feature map that arrives over the skip connection, then refines it with two convolutions.",
+      "body": [
+        {
+          "id": "up",
+          "label": "2×2 Up-Convolution"
+        },
+        {
+          "id": "cat",
+          "desc": "Concatenates the feature map carried over from the way down. The fine positional detail lost to pooling is recovered here."
+        }
+      ]
+    },
+    {
+      "id": "up2",
+      "label": "Up 2 · 256 channels",
+      "desc": "Doubles the resolution, concatenates the same-level feature map that arrives over the skip connection, then refines it with two convolutions.",
+      "body": [
+        {
+          "id": "up",
+          "label": "2×2 Up-Convolution"
+        },
+        {
+          "id": "cat",
+          "desc": "Concatenates the feature map carried over from the way down. The fine positional detail lost to pooling is recovered here."
+        }
+      ]
+    },
+    {
+      "id": "up3",
+      "label": "Up 3 · 128 channels",
+      "desc": "Doubles the resolution, concatenates the same-level feature map that arrives over the skip connection, then refines it with two convolutions.",
+      "body": [
+        {
+          "id": "up",
+          "label": "2×2 Up-Convolution"
+        },
+        {
+          "id": "cat",
+          "desc": "Concatenates the feature map carried over from the way down. The fine positional detail lost to pooling is recovered here."
+        }
+      ]
+    },
+    {
+      "id": "up4",
+      "label": "Up 4 · 64 channels",
+      "desc": "Doubles the resolution, concatenates the same-level feature map that arrives over the skip connection, then refines it with two convolutions.",
+      "body": [
+        {
+          "id": "up",
+          "label": "2×2 Up-Convolution"
+        },
+        {
+          "id": "cat",
+          "desc": "Concatenates the feature map carried over from the way down. The fine positional detail lost to pooling is recovered here."
+        }
+      ]
+    },
+    {
+      "id": "out",
+      "label": "1×1 Convolution",
+      "desc": "Produces, for each pixel, scores for two classes (cell, background)."
+    }
+  ],
+  "links": [
+    {},
+    {},
+    {},
+    {
+      "label": "Skip connection"
+    }
+  ],
+  "examples": [
+    {
+      "id": "cells",
+      "title": "Segmenting a cell image",
+      "input": {
+        "text": "Microscope cell image (572×572)",
+        "units": [
+          "1 image"
+        ]
+      },
+      "output": {
+        "steps": [
+          {
+            "pick": "Per-pixel class map",
+            "candidates": [
+              [
+                "Pixels classified as background",
+                0.63
+              ],
+              [
+                "Pixels classified as cell",
+                0.37
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "bottom": "The resolution is lowest here, but this is where the whole image is seen at a glance.",
+        "up1": "Concatenates the feature map carried over by the green arrow, recovering the positional detail lost while shrinking."
+      }
+    }
+  ]
+}

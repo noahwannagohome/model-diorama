@@ -1,0 +1,118 @@
+{
+  "family": "Convolutional Neural Network",
+  "org": "University of Oxford",
+  "params": "~138M",
+  "summary": "A model that achieved strong performance with a simple design that stacks only small 3×3 convolutions deep. Its regular structure made it the basic backbone of many later models.",
+  "graph": [
+    {
+      "id": "b1",
+      "label": "Block 1 · 64 channels",
+      "desc": "Applies two 3×3 convolutions in a row, then halves the resolution with pooling. Input resolution 224×224.",
+      "body": [
+        {
+          "id": "pool",
+          "label": "Max Pooling"
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "label": "Block 2 · 128 channels",
+      "desc": "Applies two 3×3 convolutions in a row, then halves the resolution with pooling. Input resolution 112×112.",
+      "body": [
+        {
+          "id": "pool",
+          "label": "Max Pooling"
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "label": "Block 3 · 256 channels",
+      "desc": "Applies three 3×3 convolutions in a row, then halves the resolution with pooling. Input resolution 56×56.",
+      "body": [
+        {
+          "id": "pool",
+          "label": "Max Pooling"
+        }
+      ]
+    },
+    {
+      "id": "b4",
+      "label": "Block 4 · 512 channels",
+      "desc": "Applies three 3×3 convolutions in a row, then halves the resolution with pooling. Input resolution 28×28.",
+      "body": [
+        {
+          "id": "pool",
+          "label": "Max Pooling"
+        }
+      ]
+    },
+    {
+      "id": "b5",
+      "label": "Block 5 · 512 channels",
+      "desc": "Applies three 3×3 convolutions in a row, then halves the resolution with pooling. Input resolution 14×14.",
+      "body": [
+        {
+          "id": "pool",
+          "label": "Max Pooling"
+        }
+      ]
+    },
+    {
+      "id": "fc6",
+      "label": "Fully Connected Layer",
+      "desc": "Flattens the 7×7×512 numbers into a single row and turns them into 4,096. This one layer has about 100 million parameters."
+    },
+    {
+      "id": "fc7",
+      "label": "Fully Connected Layer"
+    },
+    {
+      "id": "fc8",
+      "label": "Output Layer"
+    }
+  ],
+  "examples": [
+    {
+      "id": "cup",
+      "title": "Classifying a coffee mug photo",
+      "input": {
+        "text": "Coffee mug photo (224×224)"
+      },
+      "output": {
+        "steps": [
+          {
+            "pick": "Coffee mug",
+            "candidates": [
+              [
+                "Coffee mug",
+                0.78
+              ],
+              [
+                "Cup",
+                0.11
+              ],
+              [
+                "Espresso",
+                0.06
+              ],
+              [
+                "Teapot",
+                0.02
+              ],
+              [
+                "Bowl",
+                0.01
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "b1": "Two 3×3 convolutions cover the same range as one 5×5 convolution but with fewer parameters.",
+        "b5": "The resolution has shrunk to 14×14, and there are 512 channels."
+      }
+    }
+  ]
+}
