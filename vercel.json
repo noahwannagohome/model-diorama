@@ -3,18 +3,5 @@
   "buildCommand": "npm run typecheck && npm run build",
   "outputDirectory": "dist",
   "cleanUrls": true,
-  "trailingSlash": true,
-  "redirects": [
-    {
-      "source": "/:path*",
-      "has": [
-        {
-          "type": "host",
-          "value": "noah-model-atlas.vercel.app"
-        }
-      ],
-      "destination": "https://modeldiorama.vercel.app/:path*",
-      "permanent": true
-    }
-  ]
+  "trailingSlash": true
 }
