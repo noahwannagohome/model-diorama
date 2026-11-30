@@ -77,7 +77,7 @@ export function Gallery({ tab, entries, onImport, onRemove }: Props) {
       <div className="gallery-scroll">
         <header className="gallery-head">
           <div>
-            <h1>모델 아틀라스</h1>
+            <h1>모델 디오라마</h1>
             <p>신경망 모델의 구조와, 모델을 돌리는 데 쓰이는 기술을 그림으로 살펴봅니다.</p>
           </div>
           {tab === 'models' && (
