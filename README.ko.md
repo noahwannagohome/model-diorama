@@ -56,7 +56,7 @@ npm run build
 | 재생(속도·줄기·숫자·이름표) | `src/three/Flow.ts` | 생성자의 `durs`/`lead`, `render`, `valueAt`, `makeValues` |
 | 재생 패널·설명 패널·상단 바 | `src/ui/Viewer.tsx` | `FlowBar`, `ValueView`, `Inspector` |
 | 첫 화면·탭·모델 카드·시기 구역 | `src/ui/Gallery.tsx`, `src/three/Mini.ts` | `Gallery`, `ERAS`, `MiniGallery` |
-| 세부 기술 항목·분류 | `src/ui/Techniques.tsx` | `GROUPS`(항목 글), `TAXONOMY`(분류) |
+| 세부 기술 항목·분류 | `src/ui/tech/catalog.mjs`, `src/ui/Techniques.tsx` | `getTechniqueGroups`(항목 글), `TAXONOMY`(분류) |
 | 세부 기술 그림 | `src/ui/Techniques.tsx`, `src/ui/tech/more.tsx` | 그림 컴포넌트 이름 (`MoE`, `DSA`, …) |
 | 그림 공통 도구 | `src/ui/tech/kit.tsx` | `Svg`, `Txt`, `Rect`, `Line`, `Gpu`, `useClock` |
 | 스타일 | `src/styles.css` | 구역 주석 (`/* ───── 뷰어 ───── */` 등) |
@@ -201,7 +201,7 @@ scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들
 ## 세부 기술 항목 추가하기
 
 1. 그림 컴포넌트를 `src/ui/tech/more.tsx`에 만듭니다. `({ t }: { t: number })`를 받아 `<Svg>`(320×170)를 돌려줍니다. `t`는 초 단위 시간입니다. 그림 속 글자는 `L('한국어', 'English')`로 쓰고, 영어가 320px 안에 들어가는지 확인합니다.
-2. `src/ui/Techniques.tsx`의 `GROUPS` 중 아무 묶음에 항목(`id`, `term`, `name`, `keys`, `desc`, `render`)을 더합니다.
+2. `src/ui/tech/catalog.mjs`의 `getTechniqueGroups`에 한·영 항목을 추가하고, 같은 ID로 `src/ui/Techniques.tsx`의 `diagrams`에 그림을 등록합니다.
 3. 같은 파일의 `TAXONOMY`에서 알맞은 작은 분류의 `ids`에 그 `id`를 넣습니다. 여기에 넣지 않으면 화면에 나오지 않습니다.
 
 ## 함정

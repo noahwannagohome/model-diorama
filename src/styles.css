@@ -83,6 +83,21 @@ ul {
   list-style: none;
 }
 
+/* The static document stays readable if the interactive viewer hasn't started. */
+.static-page {
+  height: 100%;
+  overflow: auto;
+  padding: 1.5rem max(1.25rem, calc((100% - 52rem) / 2));
+}
+
+.static-page section, .static-page li, .static-page p {
+  margin-block: 0.75rem;
+}
+
+.static-page a {
+  color: var(--lamp);
+}
+
 /* ───── 공통 부품 ───── */
 
 .btn {

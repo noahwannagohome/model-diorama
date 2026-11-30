@@ -1,6 +1,7 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { getTechniqueGroups } from '../src/ui/tech/catalog.mjs';
 
 // 한국어 페이지는 사이트 맨 위에, 영어 페이지는 en/ 아래에 같은 구조로 만든다. 운영 사이트는 Vercel.
 const site = 'https://modeldiorama.vercel.app/';
@@ -59,6 +60,18 @@ const TEXT = {
   },
 };
 
+function techniqueBody(lang) {
+  const groups = getTechniqueGroups((ko, en) => lang === 'en' ? en : ko);
+  const sections = groups.map((group) => {
+    const items = group.items.map(({ term, name, desc }) => {
+      const heading = term === name ? term : term + ' · ' + name;
+      return '<li><h3>' + escape(heading) + '</h3><p>' + escape(desc) + '</p></li>';
+    }).join('\n');
+    return '<section><h2>' + escape(group.title) + '</h2><ul>' + items + '</ul></section>';
+  });
+  return '<a href="../">' + TEXT[lang].backLink + '</a>' + sections.join('\n');
+}
+
 const urls = [];
 const depth = (path) => path.split('/').filter(Boolean).length;
 
@@ -83,6 +96,7 @@ async function writePage({ lang, path, route, title, heading, description, body 
     name: t.siteName, alternateName: t.altName, url: langHome, inLanguage: lang,
   };
   const meta = [
+    '<link rel="icon" type="image/svg+xml" sizes="any" href="' + root + 'favicon.svg" />',
     '<title>' + escape(title) + '</title>',
     '<meta name="description" content="' + escape(description) + '" />',
     '<link rel="canonical" href="' + url + '" />',
@@ -108,7 +122,7 @@ async function writePage({ lang, path, route, title, heading, description, body 
       '" data-diorama-home="' + home + '" data-diorama-root="' + root + '">')
     .replace(/(src|href)="\.\//g, '$1="' + root)
     .replace(/<title>.*?<\/title>/, () => meta)
-    .replace('<div id="root"></div>', () => '<div id="root"><main><h1>' + escape(heading) + '</h1><p>' +
+    .replace('<div id="root"></div>', () => '<div id="root"><main class="static-page"><h1>' + escape(heading) + '</h1><p>' +
       escape(description) + '</p>' + body + '</main></div>');
   await mkdir(join('dist', full), { recursive: true });
   await writeFile(join('dist', full, 'index.html'), html);
@@ -124,7 +138,7 @@ for (const lang of ['ko', 'en']) {
   await writePage({ lang, path: '', route: '', title: t.homeTitle, heading: t.siteName, description: t.homeDescription,
     body: '<h2>' + t.modelsHeading + '</h2><ul>' + list + '</ul><a href="tech/">' + t.techLink + '</a>' });
   await writePage({ lang, path: 'tech/', route: 'tech', title: t.techTitle, heading: t.techHeading,
-    description: t.techDescription, body: '<a href="../">' + t.backLink + '</a>' });
+    description: t.techDescription, body: techniqueBody(lang) });
   for (const { [lang]: m } of models) {
     const details = [m.family, m.org, m.year && t.year(m.year), m.params].filter(Boolean).map(escape).join(' · ');
     await writePage({ lang, path: 'models/' + m.id + '/', route: m.id, title: t.modelTitle(m.name),

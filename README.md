@@ -56,7 +56,7 @@ Open only the file on the row that matches your change. For large files, search 
 | Playback (speed, streams, numbers, labels) | `src/three/Flow.ts` | `durs`/`lead` in the constructor, `render`, `valueAt`, `makeValues` |
 | Playback bar, info panel, top bar | `src/ui/Viewer.tsx` | `FlowBar`, `ValueView`, `Inspector` |
 | Home screen, tabs, model cards, era sections | `src/ui/Gallery.tsx`, `src/three/Mini.ts` | `Gallery`, `ERAS`, `MiniGallery` |
-| Technique entries and categories | `src/ui/Techniques.tsx` | `GROUPS` (entry text), `TAXONOMY` (categories) |
+| Technique entries and categories | `src/ui/tech/catalog.mjs`, `src/ui/Techniques.tsx` | `getTechniqueGroups` (entry text), `TAXONOMY` (categories) |
 | Technique figures | `src/ui/Techniques.tsx`, `src/ui/tech/more.tsx` | figure component names (`MoE`, `DSA`, …) |
 | Shared figure helpers | `src/ui/tech/kit.tsx` | `Svg`, `Txt`, `Rect`, `Line`, `Gpu`, `useClock` |
 | Styles | `src/styles.css` | section comments (`/* ───── 뷰어 ───── */` etc.) |
@@ -201,7 +201,7 @@ Types not in this list are still drawn with a default shape.
 ## Adding a technique entry
 
 1. Create a figure component in `src/ui/tech/more.tsx`. It takes `({ t }: { t: number })` and returns an `<Svg>` (320×170). `t` is time in seconds. Write figure text as `L('한국어', 'English')` and check that the English fits within 320px.
-2. Add an entry (`id`, `term`, `name`, `keys`, `desc`, `render`) to any group in `GROUPS` in `src/ui/Techniques.tsx`.
+2. Add the bilingual entry to `getTechniqueGroups` in `src/ui/tech/catalog.mjs`. Register its figure under the same ID in `diagrams` in `src/ui/Techniques.tsx`.
 3. Put that `id` in the `ids` of the right subcategory in `TAXONOMY` in the same file. Entries not listed there don't appear on screen.
 
 ## Pitfalls
