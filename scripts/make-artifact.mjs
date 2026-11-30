@@ -3,7 +3,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 const css = readFileSync('dist/index.css', 'utf8');
-const page = `<title>모델 디오라마</title>
+const page = `<title>모델 디오라마 · Model Diorama</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@300;400;500;600&family=Instrument+Serif&family=Noto+Serif+KR:wght@300;400&display=swap">
 <style>

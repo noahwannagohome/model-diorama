@@ -1,16 +1,32 @@
-# 모델 디오라마
+# 모델 디오라마 · Model Diorama
 
-[모델 디오라마 열기](https://modeldiorama.vercel.app/)
+[모델 디오라마 열기 · Open Model Diorama](https://modeldiorama.vercel.app/) · [English version](https://modeldiorama.vercel.app/en/)
+
+**한국어** · [English](#english)
 
 신경망 모델의 구조를 3D·2D로 살펴보고, 모델을 돌리는 데 쓰이는 기술 용어를 그림으로 정리한 웹앱입니다.
 서버 없이 정적 파일로만 동작합니다 (Vite + React + TypeScript + three.js).
 
 - **모델 구조 탭**: 모델을 고르면 층을 판으로 늘어놓은 구조도가 나옵니다. 확대하면 안쪽이 열리고, 예시 입력이 층을 지나 결과가 나오는 과정을 재생합니다.
 - **세부 기술 탭**: 구조·양자화·병렬 처리·서빙·지표·생성 설정 용어를 각각 움직이는 그림으로 보여줍니다.
+- **한국어 / 영어**: 화면 오른쪽 위의 `한국어 | EN` 버튼으로 언어를 바꿉니다. 배포 사이트에서는 영어 페이지가 `en/` 아래에 따로 있습니다.
 
 화면에 나오는 벡터 숫자, 행렬 무늬, 후보 확률은 모두 화면용 예시입니다. 실제 추론은 하지 않습니다.
 
-## 명령
+<a id="english"></a>
+
+**English** · [한국어](#모델-디오라마--model-diorama)
+
+Model Diorama is a web app for exploring neural network architectures in 3D and 2D, with animated illustrations of the techniques used to run them.
+It is fully static, with no server (Vite + React + TypeScript + three.js).
+
+- **Models tab**: pick a model to see its layers laid out as slabs. Zoom in to open up a block, and play back an example input flowing through the layers to an output.
+- **Techniques tab**: animated diagrams of terms from architecture, quantization, parallelism, serving, metrics and generation settings.
+- **Korean / English**: switch languages with the `한국어 | EN` toggle at the top right. On the deployed site, English pages live under `en/`.
+
+The vectors, matrix patterns and candidate probabilities on screen are illustrative examples only. No real inference is run.
+
+## 명령 · Commands
 
 ```bash
 npm install
@@ -28,9 +44,21 @@ npm run typecheck
 npm run build
 ```
 
-빌드 시 `scripts/build-search-pages.mjs`가 기본 모델별 HTML, 세부 기술 페이지, 사이트맵과 robots.txt를 생성합니다.
-
+빌드 시 `scripts/build-search-pages.mjs`가 기본 모델별 HTML, 세부 기술 페이지를 한국어(사이트 맨 위)와 영어(`en/`)로 각각 만들고, 사이트맵과 robots.txt를 생성합니다.
 `main` 브랜치에 올리면 Vercel이 자동으로 빌드해 운영 사이트에 배포합니다.
+
+On build, `scripts/build-search-pages.mjs` generates a static page for each built-in model and the techniques page in Korean (site root) and English (`en/`), plus a sitemap and robots.txt.
+Pushing to `main` makes Vercel build and deploy the production site automatically.
+
+## 언어 · Languages
+
+- 화면 문구는 `src/i18n.ts`의 `L('한국어', 'English')`로 씁니다. 언어는 페이지를 열 때 한 번 정해집니다(배포 페이지의 언어 → 주소의 `?lang=ko|en` → 저장한 선택 → 브라우저 언어). 바꾸면 페이지를 다시 엽니다.
+- 모델 스펙의 영어는 `src/models/en/같은이름.json`에 번역할 글자만 적은 덧씌우기 파일로 둡니다. 노드·갈래·예시는 `id`로, `links`·`steps`는 순번으로 맞춰 덮고, `units`·`candidates` 같은 값 배열은 통째로 바꿉니다(`overlay`). 파일이 없으면 영어 화면에도 원문이 나옵니다.
+
+- UI strings are written as `L('한국어', 'English')` from `src/i18n.ts`. The language is fixed once per page load (deployed page's language → `?lang=ko|en` in the URL → saved choice → browser language); switching reloads the page.
+- English text for model specs lives in overlay files at `src/models/en/<same-name>.json`, containing only the translated strings. Nodes, branches and examples are matched by `id`, `links` and `steps` by index, and value arrays such as `units` and `candidates` are replaced whole (see `overlay`). Without an overlay, the English UI shows the original text.
+
+> 아래 개발 안내는 한국어로 되어 있습니다. · The developer reference below is in Korean.
 
 ## 작업별로 볼 파일
 
@@ -54,14 +82,18 @@ npm run build
 | 그림 공통 도구 | `src/ui/tech/kit.tsx` | `Svg`, `Txt`, `Rect`, `Line`, `Gpu`, `useClock` |
 | 스타일 | `src/styles.css` | 구역 주석 (`/* ───── 뷰어 ───── */` 등) |
 | 페이지 주소·기존 해시 처리, 내 모델 저장 | `src/ui/routes.ts`, `src/ui/App.tsx`, `src/spec/load.ts` | `readRoute`, `loadMine` |
+| 화면 언어(한국어/영어)·언어 전환 버튼 | `src/i18n.ts`, `src/ui/LangSwitch.tsx` | `L`, `switchLang`, `overlay` |
+| 모델 스펙의 영어 번역 | `src/models/en/*.json` | 위 "언어 · Languages" |
 
 ## 코드 지도
 
 ```
 src/
   main.tsx              진입점
+  i18n.ts               화면 언어 고르기, L('한국어', 'English'), 스펙 번역 덧씌우기(overlay)
   styles.css            전체 스타일 (1,300줄. 구역 주석으로 나뉨)
   models/*.json         모델 스펙. 파일을 넣으면 갤러리에 자동으로 뜸
+  models/en/*.json      모델 스펙의 영어 번역 (번역할 글자만)
   spec/
     schema.ts           스펙 양식(zod) 검증과 타입
     registry.ts         레이어 종류 목록: 이름, 계통(색), 두께, 설명, 기본 내부 구조, 수식
@@ -79,6 +111,7 @@ src/
     Gallery.tsx         첫 화면과 탭
     Viewer.tsx          모델 화면의 패널들 (650줄)
     ImportDialog.tsx    스펙 붙여 넣기
+    LangSwitch.tsx      한국어 / EN 전환 버튼
     Techniques.tsx      세부 기술 탭: 그림 20개 + 항목 글 + 분류 (950줄)
     tech/kit.tsx        세부 기술 그림의 공통 도구
     tech/more.tsx       세부 기술 그림 30개 (850줄)
@@ -102,11 +135,11 @@ scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들
 
 **2D 보기.** 카메라를 따로 두지 않고, 화각을 아주 좁혀 정면에서 멀리 보는 방식입니다(`setFlat`). 그래서 나머지 코드는 3D와 같습니다.
 
-**주소.** 운영 사이트에서 기본 모델은 `models/모델id/`, 세부 기술은 `tech/`에 있습니다. 기존 `#모델id`·`#tech` 링크도 열립니다. 직접 추가한 모델과 단독 Artifact는 해시 주소를 씁니다.
+**주소.** 운영 사이트에서 기본 모델은 `models/모델id/`, 세부 기술은 `tech/`에 있고, 영어 페이지는 같은 구조로 `en/` 아래에 있습니다. 기존 `#모델id`·`#tech` 링크도 열립니다. 직접 추가한 모델과 단독 Artifact는 해시 주소를 씁니다.
 
 ## 스펙 양식
 
-`src/models/`에 JSON 파일을 하나 넣으면 갤러리에 나타납니다. 양식이 틀리면 갤러리 아래에 어디가 틀렸는지 표시됩니다.
+`src/models/`에 JSON 파일을 하나 넣으면 갤러리에 나타납니다. 영어 화면용 번역은 `src/models/en/`에 같은 이름으로 넣습니다(위 "언어 · Languages"). 양식이 틀리면 갤러리 아래에 어디가 틀렸는지 표시됩니다.
 화면의 "스펙으로 모델 추가"에 JSON을 붙여 넣어 바로 확인할 수도 있습니다(그 브라우저에만 저장).
 
 ```json
@@ -188,7 +221,7 @@ scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들
 
 ## 세부 기술 항목 추가하기
 
-1. 그림 컴포넌트를 `src/ui/tech/more.tsx`에 만듭니다. `({ t }: { t: number })`를 받아 `<Svg>`(320×170)를 돌려줍니다. `t`는 초 단위 시간입니다.
+1. 그림 컴포넌트를 `src/ui/tech/more.tsx`에 만듭니다. `({ t }: { t: number })`를 받아 `<Svg>`(320×170)를 돌려줍니다. `t`는 초 단위 시간입니다. 그림 속 글자는 `L('한국어', 'English')`로 쓰고, 영어가 320px 안에 들어가는지 확인합니다.
 2. `src/ui/Techniques.tsx`의 `GROUPS` 중 아무 묶음에 항목(`id`, `term`, `name`, `keys`, `desc`, `render`)을 더합니다.
 3. 같은 파일의 `TAXONOMY`에서 알맞은 작은 분류의 `ids`에 그 `id`를 넣습니다. 여기에 넣지 않으면 화면에 나오지 않습니다.
 

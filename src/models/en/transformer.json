@@ -1,0 +1,65 @@
+{
+  "family": "Encoder-Decoder Transformer",
+  "group": "Transformer",
+  "params": "~65M",
+  "summary": "The original model (base) from the paper \"Attention Is All You Need\". It translated using attention alone, without recurrent networks, and every language model today descends from it. The encoder reads the input sentence, and the decoder refers to its output while writing the translation one token at a time.",
+  "graph": [
+    {
+      "id": "ed",
+      "branches": [
+        {
+          "id": "enc",
+          "label": "Encoder",
+          "body": [
+            { "id": "tok", "label": "BPE Tokenizer" },
+            { "id": "emb", "label": "Input Embedding" },
+            { "id": "pos", "label": "Positional Encoding", "desc": "Adds values made from sine and cosine functions, not learned." },
+            {
+              "id": "layers",
+              "label": "Encoder Layers",
+              "unit": "Encoder layer",
+              "desc": "Self-attention → add & norm, then feed-forward → add & norm.",
+              "body": [
+                { "id": "res1", "body": [ { "id": "attn", "label": "Self-Attention", "desc": "Every token in the input sentence attends to every other. There is no mask." } ] },
+                { "id": "res2", "body": [ { "id": "ff", "label": "Feed-Forward" } ] }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dec",
+          "label": "Decoder",
+          "body": [
+            { "id": "emb", "label": "Output Embedding", "desc": "Turns the tokens of the translation written so far into vectors. Shares weights with the input embedding." },
+            { "id": "pos", "label": "Positional Encoding" },
+            {
+              "id": "layers",
+              "label": "Decoder Layers",
+              "unit": "Decoder layer",
+              "desc": "Three parts: masked self-attention, cross-attention and feed-forward, each followed by add & norm.",
+              "body": [
+                { "id": "res1", "body": [ { "id": "attn", "label": "Masked Self-Attention", "desc": "Within the translation written so far, attends only to earlier tokens." } ] },
+                { "id": "res2", "body": [ { "id": "cross", "desc": "Queries come from the translation side; K and V come from the encoder's output. This is the channel through which it looks at the source text being translated." } ] },
+                { "id": "res3", "body": [ { "id": "ff", "label": "Feed-Forward" } ] }
+              ]
+            },
+            { "id": "linear", "label": "Output Projection" }
+          ]
+        }
+      ]
+    }
+  ],
+  "links": [
+    { "label": "Encoder output → cross-attention in every decoder layer" }
+  ],
+  "examples": [
+    {
+      "id": "translate",
+      "title": "English → German translation",
+      "streams": { "ed/dec": { "units": ["<start>"] } },
+      "notes": {
+        "ed": "The upper row (encoder) reads the English sentence, and the lower row (decoder) takes the German written so far and produces the next token. In every layer, the decoder refers to the encoder's output through cross-attention."
+      }
+    }
+  ]
+}

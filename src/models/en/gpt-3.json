@@ -1,0 +1,52 @@
+{
+  "family": "Decoder transformer",
+  "group": "LLM",
+  "summary": "A model with the same architecture as GPT-2, only scaled up. Layers grew from 12 to 96, and the dimension from 768 to 12,288. It showed that scaling up alone, without changing the architecture, can change capabilities dramatically. Figures are for the largest version (davinci).",
+  "graph": [
+    {
+      "id": "tokenizer",
+      "label": "BPE tokenizer"
+    },
+    {
+      "id": "wte",
+      "label": "Token embedding"
+    },
+    {
+      "id": "wpe",
+      "label": "Position embedding"
+    },
+    {
+      "id": "blocks",
+      "label": "Transformer block",
+      "unit": "Block",
+      "body": [
+        {
+          "id": "res1",
+          "body": [
+            {
+              "id": "attn",
+              "label": "Masked self-attention"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lnf",
+      "label": "Final LayerNorm"
+    },
+    {
+      "id": "unembed",
+      "label": "Output projection"
+    }
+  ],
+  "examples": [
+    {
+      "id": "fewshot",
+      "title": "Following examples",
+      "notes": {
+        "blocks": "Looks at the example at the start of the prompt (sea otter => loutre de mer) and translates cheese the same way. Getting a model to do a task through the prompt alone, without extra training, became widely known with this model."
+      }
+    }
+  ]
+}

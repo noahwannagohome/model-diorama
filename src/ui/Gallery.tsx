@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { Entry } from '../spec/load';
 import { MiniGallery } from '../three/Mini';
 import { TECH_COUNT, Techniques } from './Techniques';
+import { L } from '../i18n';
+import { LangSwitch } from './LangSwitch';
 
 interface Props {
   tab: 'models' | 'tech';
@@ -13,10 +15,10 @@ interface Props {
 
 /** 발표 연도로 나누는 시기 */
 const ERAS = [
-  { until: 2011, title: '기초를 놓은 모델', span: '2011년까지' },
-  { until: 2016, title: '딥러닝의 부상', span: '2012–2016' },
-  { until: 2021, title: '트랜스포머의 시대', span: '2017–2021' },
-  { until: Infinity, title: '대형 모델', span: '2022년부터' },
+  { until: 2011, title: L('기초를 놓은 모델', 'Foundations'), span: L('2011년까지', 'Up to 2011') },
+  { until: 2016, title: L('딥러닝의 부상', 'The rise of deep learning'), span: '2012–2016' },
+  { until: 2021, title: L('트랜스포머의 시대', 'The Transformer era'), span: '2017–2021' },
+  { until: Infinity, title: L('대형 모델', 'Large models'), span: L('2022년부터', '2022 onward') },
 ];
 
 export function Gallery({ tab, entries, onImport, onRemove }: Props) {
@@ -38,7 +40,7 @@ export function Gallery({ tab, entries, onImport, onRemove }: Props) {
         return y <= era.until && y > (i ? ERAS[i - 1].until : -Infinity);
       }),
     })),
-    { title: '내가 추가한 모델', span: '이 브라우저에만 저장됨', items: byYear.filter((e) => e.mine) },
+    { title: L('내가 추가한 모델', 'My models'), span: L('이 브라우저에만 저장됨', 'Saved in this browser only'), items: byYear.filter((e) => e.mine) },
   ].filter((sec) => sec.items.length);
 
   // 미리보기 장치는 캔버스 하나에 한 번만 만든다. 정리하면 그 캔버스의 3D 컨텍스트가 버려져
@@ -77,22 +79,25 @@ export function Gallery({ tab, entries, onImport, onRemove }: Props) {
       <div className="gallery-scroll">
         <header className="gallery-head">
           <div>
-            <h1>모델 디오라마</h1>
-            <p>신경망 모델의 구조와, 모델을 돌리는 데 쓰이는 기술을 그림으로 살펴봅니다.</p>
+            <h1>{L('모델 디오라마', 'Model Diorama')}</h1>
+            <p>{L('신경망 모델의 구조와, 모델을 돌리는 데 쓰이는 기술을 그림으로 살펴봅니다.', 'Explore how neural network models are built, and the techniques used to run them, through pictures.')}</p>
           </div>
-          {tab === 'models' && (
-            <button type="button" className="btn" onClick={onImport}>
-              스펙으로 모델 추가
-            </button>
-          )}
+          <div className="gallery-actions">
+            <LangSwitch />
+            {tab === 'models' && (
+              <button type="button" className="btn" onClick={onImport}>
+                {L('스펙으로 모델 추가', 'Add model from spec')}
+              </button>
+            )}
+          </div>
         </header>
 
-        <nav className="tabs" aria-label="보기 선택">
+        <nav className="tabs" aria-label={L('보기 선택', 'Choose view')}>
           <a href={routeHref()} className={tab === 'models' ? 'is-on' : ''} aria-current={tab === 'models' ? 'page' : undefined}>
-            모델 구조 <span>{all.length}</span>
+            {L('모델 구조', 'Models')} <span>{all.length}</span>
           </a>
           <a href={routeHref('tech')} className={tab === 'tech' ? 'is-on' : ''} aria-current={tab === 'tech' ? 'page' : undefined}>
-            세부 기술 <span>{TECH_COUNT}</span>
+            {L('세부 기술', 'Techniques')} <span>{TECH_COUNT}</span>
           </a>
         </nav>
 
@@ -101,9 +106,9 @@ export function Gallery({ tab, entries, onImport, onRemove }: Props) {
         {tab === 'models' && (
           <>
             {groups.length > 1 && (
-              <div className="tech-filter model-filter" role="group" aria-label="묶음 고르기">
+              <div className="tech-filter model-filter" role="group" aria-label={L('묶음 고르기', 'Filter by group')}>
                 <button type="button" className={group === null ? 'is-on' : ''} aria-pressed={group === null} onClick={() => setGroup(null)}>
-                  전체 <span>{all.length}</span>
+                  {L('전체', 'All')} <span>{all.length}</span>
                 </button>
                 {groups.map((g) => (
                   <button key={g} type="button" className={group === g ? 'is-on' : ''} aria-pressed={group === g} onClick={() => setGroup(group === g ? null : g)}>
@@ -123,7 +128,7 @@ export function Gallery({ tab, entries, onImport, onRemove }: Props) {
             const m = e.model!;
             return (
               <li key={e.id} className="card">
-                <a href={routeHref(m.id, e.mine)} className="card-link" aria-label={`${m.name} 열기`}>
+                <a href={routeHref(m.id, e.mine)} className="card-link" aria-label={L(`${m.name} 열기`, `Open ${m.name}`)}>
                   <div
                     className="card-stage"
                     ref={(el) => {
@@ -133,23 +138,23 @@ export function Gallery({ tab, entries, onImport, onRemove }: Props) {
                   />
                   <div className="card-text">
                     <h3>{m.name}</h3>
-                    <p className="card-family">{m.family ?? '모델'}</p>
+                    <p className="card-family">{m.family ?? L('모델', 'Model')}</p>
                     <dl className="card-meta">
                       {m.params && (
                         <div>
-                          <dt>파라미터</dt>
+                          <dt>{L('파라미터', 'Params')}</dt>
                           <dd>{m.params}</dd>
                         </div>
                       )}
                       {m.year && (
                         <div>
-                          <dt>발표</dt>
+                          <dt>{L('발표', 'Year')}</dt>
                           <dd>{m.year}</dd>
                         </div>
                       )}
                       {m.org && (
                         <div>
-                          <dt>만든 곳</dt>
+                          <dt>{L('만든 곳', 'By')}</dt>
                           <dd>{m.org}</dd>
                         </div>
                       )}
@@ -158,7 +163,7 @@ export function Gallery({ tab, entries, onImport, onRemove }: Props) {
                 </a>
                 {e.mine && (
                   <button type="button" className="card-remove" onClick={() => onRemove(e.id)}>
-                    내 모델 삭제
+                    {L('내 모델 삭제', 'Delete my model')}
                   </button>
                 )}
               </li>
@@ -172,7 +177,7 @@ export function Gallery({ tab, entries, onImport, onRemove }: Props) {
 
         {tab === 'models' && broken.length > 0 && (
           <section className="broken">
-            <h3>양식 오류로 표시하지 못한 스펙</h3>
+            <h3>{L('양식 오류로 표시하지 못한 스펙', 'Specs not shown due to format errors')}</h3>
             {broken.map((e) => (
               <div key={e.id} className="broken-item">
                 <strong>{e.file}</strong>

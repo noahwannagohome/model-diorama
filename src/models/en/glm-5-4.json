@@ -1,0 +1,252 @@
+{
+  "family": "Looped transformer (MoE)",
+  "group": "LLM",
+  "params": "~750B",
+  "summary": "A looped transformer that passes through the middle 28 of its 78 layers twice with the same weights. Since the weights and config files have not been released yet, the layer layout is based on secondary sources summarizing the announcement, and the dimensions, heads, and expert counts are values from the GLM-5 family it builds on.",
+  "graph": [
+    {
+      "id": "embed",
+      "label": "Token embedding"
+    },
+    {
+      "id": "dense",
+      "label": "Dense layer",
+      "unit": "Dense layer",
+      "desc": "The first 3 layers use an ordinary feed-forward network without splitting into experts.",
+      "body": [
+        {
+          "id": "res1",
+          "body": [
+            {
+              "id": "n1",
+              "label": "Normalization"
+            },
+            {
+              "id": "attn",
+              "label": "Sparse self-attention",
+              "desc": "Attends not to all preceding tokens but only to a selected subset."
+            }
+          ]
+        },
+        {
+          "id": "res2",
+          "body": [
+            {
+              "id": "n2",
+              "label": "Normalization"
+            },
+            {
+              "id": "ffn",
+              "label": "Feed-forward"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pre",
+      "label": "Front section · one pass",
+      "unit": "Front layer",
+      "body": [
+        {
+          "id": "res1",
+          "body": [
+            {
+              "id": "n1",
+              "label": "Normalization"
+            },
+            {
+              "id": "attn",
+              "label": "Sparse self-attention",
+              "desc": "Attends not to all preceding tokens but only to a selected subset."
+            }
+          ]
+        },
+        {
+          "id": "res2",
+          "body": [
+            {
+              "id": "n2",
+              "label": "Normalization"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "loop",
+      "label": "Loop section",
+      "body": [
+        {
+          "id": "core",
+          "label": "Looped layers",
+          "unit": "Looped layer",
+          "desc": "Layers 27 through 54. After reaching the end, it goes back to the start and computes once more with the same weights.",
+          "body": [
+            {
+              "id": "res1",
+              "body": [
+                {
+                  "id": "n1",
+                  "label": "Normalization"
+                },
+                {
+                  "id": "attn",
+                  "label": "Sparse self-attention",
+                  "desc": "Attends not to all preceding tokens but only to a selected subset. On the second pass, it reuses the tokens selected on the first pass."
+                }
+              ]
+            },
+            {
+              "id": "res2",
+              "body": [
+                {
+                  "id": "n2",
+                  "label": "Normalization"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "post",
+      "label": "Back section · one pass",
+      "unit": "Back layer",
+      "body": [
+        {
+          "id": "res1",
+          "body": [
+            {
+              "id": "n1",
+              "label": "Normalization"
+            },
+            {
+              "id": "attn",
+              "label": "Sparse self-attention",
+              "desc": "Attends not to all preceding tokens but only to a selected subset."
+            }
+          ]
+        },
+        {
+          "id": "res2",
+          "body": [
+            {
+              "id": "n2",
+              "label": "Normalization"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "normf",
+      "label": "Final normalization"
+    },
+    {
+      "id": "unembed",
+      "label": "Output projection"
+    }
+  ],
+  "examples": [
+    {
+      "id": "sky",
+      "title": "Answering a question",
+      "input": {
+        "text": "Why is the sky blue?",
+        "units": [
+          "Why",
+          " is",
+          " the",
+          " sky",
+          " blue",
+          "?"
+        ]
+      },
+      "output": {
+        "steps": [
+          {
+            "pick": " Sunlight",
+            "candidates": [
+              [
+                " Sunlight",
+                0.52
+              ],
+              [
+                " Because",
+                0.21
+              ],
+              [
+                " The",
+                0.08
+              ],
+              [
+                " Light",
+                0.06
+              ],
+              [
+                " Air",
+                0.04
+              ]
+            ]
+          },
+          {
+            "pick": " is",
+            "candidates": [
+              [
+                " is",
+                0.74
+              ],
+              [
+                " gets",
+                0.15
+              ],
+              [
+                " scatters",
+                0.05
+              ],
+              [
+                " hits",
+                0.02
+              ],
+              [
+                " from",
+                0.01
+              ]
+            ]
+          },
+          {
+            "pick": " scattered",
+            "candidates": [
+              [
+                " scattered",
+                0.48
+              ],
+              [
+                " spread",
+                0.33
+              ],
+              [
+                " bent",
+                0.07
+              ],
+              [
+                " absorbed",
+                0.04
+              ],
+              [
+                " split",
+                0.03
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "loop": "The 28 layers of the loop section. After passing through to the end, it follows the arrow below back to the start and passes through once more with the same weights.",
+        "dense": "The first 3 layers use a feed-forward network without splitting into experts."
+      }
+    }
+  ]
+}

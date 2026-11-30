@@ -1,0 +1,154 @@
+{
+  "family": "Vision Transformer (Hierarchical)",
+  "group": "Transformer",
+  "params": "~28M",
+  "summary": "A model that blends the strengths of convolutional neural networks into ViT. It computes attention only within small windows so it can handle large images, and as the stages go up it reduces the resolution and increases the channels.",
+  "graph": [
+    {
+      "id": "patch",
+      "label": "Patch Split + Projection",
+      "desc": "Cuts the 224×224 image into 4×4 patches, making 56×56 tokens."
+    },
+    {
+      "id": "stage1",
+      "label": "Stage 1 · 56×56 · 96-dim",
+      "unit": "Block",
+      "body": [
+        {
+          "id": "res1",
+          "body": [
+            {
+              "id": "attn",
+              "label": "Window Attention",
+              "desc": "Patches attend to each other only within a window of 7×7 patches, not across the whole image. With each successive block the window is shifted by half a window, so information also mixes between neighboring windows."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "merge1",
+      "label": "Patch Merging",
+      "desc": "Merges each group of four neighboring 2×2 patches into one, halving the resolution and doubling the channels."
+    },
+    {
+      "id": "stage2",
+      "label": "Stage 2 · 28×28 · 192-dim",
+      "unit": "Block",
+      "body": [
+        {
+          "id": "res1",
+          "body": [
+            {
+              "id": "attn",
+              "label": "Window Attention",
+              "desc": "Patches attend to each other only within a window of 7×7 patches, not across the whole image. With each successive block the window is shifted by half a window, so information also mixes between neighboring windows."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "merge2",
+      "label": "Patch Merging",
+      "desc": "Merges each group of four neighboring 2×2 patches into one, halving the resolution and doubling the channels."
+    },
+    {
+      "id": "stage3",
+      "label": "Stage 3 · 14×14 · 384-dim",
+      "unit": "Block",
+      "body": [
+        {
+          "id": "res1",
+          "body": [
+            {
+              "id": "attn",
+              "label": "Window Attention",
+              "desc": "Patches attend to each other only within a window of 7×7 patches, not across the whole image. With each successive block the window is shifted by half a window, so information also mixes between neighboring windows."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "merge3",
+      "label": "Patch Merging",
+      "desc": "Merges each group of four neighboring 2×2 patches into one, halving the resolution and doubling the channels."
+    },
+    {
+      "id": "stage4",
+      "label": "Stage 4 · 7×7 · 768-dim",
+      "unit": "Block",
+      "body": [
+        {
+          "id": "res1",
+          "body": [
+            {
+              "id": "attn",
+              "label": "Window Attention",
+              "desc": "Patches attend to each other only within a window of 7×7 patches, not across the whole image. With each successive block the window is shifted by half a window, so information also mixes between neighboring windows."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "norm",
+      "label": "Final LayerNorm"
+    },
+    {
+      "id": "pool",
+      "label": "Global Average Pooling"
+    },
+    {
+      "id": "head",
+      "label": "Classification Head"
+    }
+  ],
+  "examples": [
+    {
+      "id": "bus",
+      "title": "Classifying a bus photo",
+      "input": {
+        "text": "Bus photo (224×224)",
+        "units": [
+          "Patch 1",
+          "Patch 2",
+          "Patch 3",
+          "Patch 4",
+          "Patch 5",
+          "Patch 6"
+        ]
+      },
+      "output": {
+        "steps": [
+          {
+            "pick": "School bus",
+            "candidates": [
+              [
+                "School bus",
+                0.77
+              ],
+              [
+                "Trolleybus",
+                0.11
+              ],
+              [
+                "Minibus",
+                0.06
+              ],
+              [
+                "Minivan",
+                0.02
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "patch": "There are actually 3,136 patches, but only 6 are drawn on screen.",
+        "merge1": "Merges four neighboring patches into one, cutting the number of tokens to a quarter."
+      }
+    }
+  ]
+}

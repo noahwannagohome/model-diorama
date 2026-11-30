@@ -1,0 +1,60 @@
+{
+  "family": "Decoder transformer",
+  "group": "Transformer",
+  "summary": "A language model that predicts the next token one at a time, looking only at the tokens that came before. It stacks 12 identical blocks, and each block consists of two parts: attention and an MLP.",
+  "graph": [
+    {
+      "id": "tokenizer",
+      "label": "BPE tokenizer"
+    },
+    {
+      "id": "wte",
+      "label": "Token embedding"
+    },
+    {
+      "id": "wpe",
+      "label": "Position embedding"
+    },
+    {
+      "id": "blocks",
+      "label": "Transformer block",
+      "unit": "Block",
+      "desc": "Computes in the order normalize → attention → add, then normalize → MLP → add. This is the Pre-LN structure, where normalization comes first.",
+      "body": [
+        {
+          "id": "res1",
+          "body": [
+            {
+              "id": "attn",
+              "label": "Masked self-attention",
+              "desc": "Each token gathers information by attending only to the tokens before it. Later tokens are hidden by a mask and cannot be seen."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lnf",
+      "label": "Final LayerNorm"
+    },
+    {
+      "id": "unembed",
+      "label": "Output projection (LM head)",
+      "desc": "Turns the last vector into a score for each of the 50,257 vocabulary entries. It reuses the token embedding weights, transposed."
+    }
+  ],
+  "examples": [
+    {
+      "id": "capital",
+      "title": "Continuing a sentence about a capital",
+      "notes": {
+        "blocks": "With each block, information from earlier tokens (France, capital) gradually accumulates in the vector of the last token ' is'.",
+        "unembed": "Picks only the vector at the last token position and turns it into scores over the whole vocabulary."
+      }
+    },
+    {
+      "id": "story",
+      "title": "Starting a story"
+    }
+  ]
+}

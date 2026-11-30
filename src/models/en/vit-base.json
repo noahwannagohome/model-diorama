@@ -1,0 +1,42 @@
+{
+  "family": "Vision Transformer",
+  "group": "Transformer",
+  "summary": "A transformer that cuts an image into 16×16-pixel patches and treats them like the words of a sentence. It classifies images using attention alone, without convolutions.",
+  "graph": [
+    { "id": "patch", "label": "Patch Split + Projection", "desc": "Cuts the 224×224 image into 196 patches of 16×16 and turns each patch into a 768-dimensional vector." },
+    { "id": "cls", "label": "[CLS] Token", "desc": "Prepends one learned vector at the front. At the end, the vector in this position is used to classify the whole image." },
+    { "id": "pos", "label": "Position Embedding" },
+    {
+      "id": "blocks",
+      "label": "Encoder Blocks",
+      "unit": "Block",
+      "body": [
+        { "id": "res1", "body": [ { "id": "attn", "desc": "Every patch attends to every other. From the very first layer, distant parts of the image can exchange information." } ] }
+      ]
+    },
+    { "id": "lnf", "label": "Final LayerNorm" },
+    { "id": "head", "label": "Classification Head", "desc": "Turns the vector at the [CLS] position into scores for the 1,000 ImageNet classes." }
+  ],
+  "examples": [
+    {
+      "id": "cat",
+      "title": "Classifying a cat photo",
+      "input": {
+        "text": "Cat photo (224×224)",
+        "units": ["[CLS]", "Patch 1", "Patch 2", "Patch 3", "Patch 4", "Patch 5", "Patch 6", "Patch 7", "Patch 8", "Patch 9"]
+      },
+      "output": {
+        "steps": [
+          {
+            "pick": "Tabby cat",
+            "candidates": [["Tabby cat", 0.71], ["Tiger cat", 0.14], ["Egyptian cat", 0.08], ["Lynx", 0.02], ["Persian cat", 0.01]]
+          }
+        ]
+      },
+      "notes": {
+        "patch": "There are actually 196 patches, but only 9 are drawn on screen.",
+        "blocks": "Each time the [CLS] vector passes through a block, it gathers information from many patches."
+      }
+    }
+  ]
+}

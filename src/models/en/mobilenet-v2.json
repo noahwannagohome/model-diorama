@@ -1,0 +1,251 @@
+{
+  "family": "Convolutional Neural Network (Lightweight)",
+  "params": "~3.4M",
+  "summary": "A lightweight convolutional neural network built to run on mobile phones. It splits an ordinary convolution into two parts, a 'per-channel 3×3' and a '1×1', greatly reducing computation, and uses a structure that, unlike ResNet, makes the inside of each block wide.",
+  "graph": [
+    {
+      "id": "conv1",
+      "label": "3×3 Convolution"
+    },
+    {
+      "id": "s1",
+      "label": "16 channels · 112×112",
+      "unit": "Inverted bottleneck block",
+      "desc": "An 'inverted bottleneck' design: it comes in narrow, widens, then narrows again. The first block of each stage has no skip connection because the resolution or channel count changes.",
+      "body": [
+        {
+          "id": "res",
+          "body": [
+            {
+              "id": "dw",
+              "label": "3×3 Depthwise Convolution",
+              "desc": "Applies a separate filter to each channel. Because it does not mix channels, the computation is very light."
+            },
+            {
+              "id": "project",
+              "label": "1×1 Projection",
+              "desc": "Reduces the channels again. No activation function is used here."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s2",
+      "label": "24 channels · 56×56",
+      "unit": "Inverted bottleneck block",
+      "desc": "An 'inverted bottleneck' design: it comes in narrow, widens, then narrows again. The first block of each stage has no skip connection because the resolution or channel count changes.",
+      "body": [
+        {
+          "id": "res",
+          "body": [
+            {
+              "id": "expand",
+              "label": "1×1 Expansion",
+              "desc": "Increases the number of channels sixfold."
+            },
+            {
+              "id": "dw",
+              "label": "3×3 Depthwise Convolution",
+              "desc": "Applies a separate filter to each channel. Because it does not mix channels, the computation is very light."
+            },
+            {
+              "id": "project",
+              "label": "1×1 Projection",
+              "desc": "Reduces the channels again. No activation function is used here."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s3",
+      "label": "32 channels · 28×28",
+      "unit": "Inverted bottleneck block",
+      "desc": "An 'inverted bottleneck' design: it comes in narrow, widens, then narrows again. The first block of each stage has no skip connection because the resolution or channel count changes.",
+      "body": [
+        {
+          "id": "res",
+          "body": [
+            {
+              "id": "expand",
+              "label": "1×1 Expansion",
+              "desc": "Increases the number of channels sixfold."
+            },
+            {
+              "id": "dw",
+              "label": "3×3 Depthwise Convolution",
+              "desc": "Applies a separate filter to each channel. Because it does not mix channels, the computation is very light."
+            },
+            {
+              "id": "project",
+              "label": "1×1 Projection",
+              "desc": "Reduces the channels again. No activation function is used here."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s4",
+      "label": "64 channels · 14×14",
+      "unit": "Inverted bottleneck block",
+      "desc": "An 'inverted bottleneck' design: it comes in narrow, widens, then narrows again. The first block of each stage has no skip connection because the resolution or channel count changes.",
+      "body": [
+        {
+          "id": "res",
+          "body": [
+            {
+              "id": "expand",
+              "label": "1×1 Expansion",
+              "desc": "Increases the number of channels sixfold."
+            },
+            {
+              "id": "dw",
+              "label": "3×3 Depthwise Convolution",
+              "desc": "Applies a separate filter to each channel. Because it does not mix channels, the computation is very light."
+            },
+            {
+              "id": "project",
+              "label": "1×1 Projection",
+              "desc": "Reduces the channels again. No activation function is used here."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s5",
+      "label": "96 channels · 14×14",
+      "unit": "Inverted bottleneck block",
+      "desc": "An 'inverted bottleneck' design: it comes in narrow, widens, then narrows again. The first block of each stage has no skip connection because the resolution or channel count changes.",
+      "body": [
+        {
+          "id": "res",
+          "body": [
+            {
+              "id": "expand",
+              "label": "1×1 Expansion",
+              "desc": "Increases the number of channels sixfold."
+            },
+            {
+              "id": "dw",
+              "label": "3×3 Depthwise Convolution",
+              "desc": "Applies a separate filter to each channel. Because it does not mix channels, the computation is very light."
+            },
+            {
+              "id": "project",
+              "label": "1×1 Projection",
+              "desc": "Reduces the channels again. No activation function is used here."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s6",
+      "label": "160 channels · 7×7",
+      "unit": "Inverted bottleneck block",
+      "desc": "An 'inverted bottleneck' design: it comes in narrow, widens, then narrows again. The first block of each stage has no skip connection because the resolution or channel count changes.",
+      "body": [
+        {
+          "id": "res",
+          "body": [
+            {
+              "id": "expand",
+              "label": "1×1 Expansion",
+              "desc": "Increases the number of channels sixfold."
+            },
+            {
+              "id": "dw",
+              "label": "3×3 Depthwise Convolution",
+              "desc": "Applies a separate filter to each channel. Because it does not mix channels, the computation is very light."
+            },
+            {
+              "id": "project",
+              "label": "1×1 Projection",
+              "desc": "Reduces the channels again. No activation function is used here."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s7",
+      "label": "320 channels · 7×7",
+      "unit": "Inverted bottleneck block",
+      "desc": "An 'inverted bottleneck' design: it comes in narrow, widens, then narrows again. The first block of each stage has no skip connection because the resolution or channel count changes.",
+      "body": [
+        {
+          "id": "res",
+          "body": [
+            {
+              "id": "expand",
+              "label": "1×1 Expansion",
+              "desc": "Increases the number of channels sixfold."
+            },
+            {
+              "id": "dw",
+              "label": "3×3 Depthwise Convolution",
+              "desc": "Applies a separate filter to each channel. Because it does not mix channels, the computation is very light."
+            },
+            {
+              "id": "project",
+              "label": "1×1 Projection",
+              "desc": "Reduces the channels again. No activation function is used here."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "conv2",
+      "label": "1×1 Convolution"
+    },
+    {
+      "id": "pool",
+      "label": "Global Average Pooling"
+    },
+    {
+      "id": "fc",
+      "label": "Classification Layer"
+    }
+  ],
+  "examples": [
+    {
+      "id": "cat",
+      "title": "Classifying a cat photo",
+      "input": {
+        "text": "Cat photo (224×224)"
+      },
+      "output": {
+        "steps": [
+          {
+            "pick": "Tabby cat",
+            "candidates": [
+              [
+                "Tabby cat",
+                0.66
+              ],
+              [
+                "Tiger cat",
+                0.17
+              ],
+              [
+                "Egyptian cat",
+                0.09
+              ],
+              [
+                "Lynx",
+                0.03
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "s2": "A 1×1 convolution expands the channels sixfold, a per-channel 3×3 extracts patterns, and a 1×1 reduces them again."
+      }
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "family": "Encoder-Decoder Transformer",
+  "group": "Transformer",
+  "params": "~220M",
+  "summary": "A model that unifies every task, such as translation, summarization and classification, into a single \"text in, text out\" format. A task name is prepended to the input as text to tell it what to do. The architecture is almost the same as the original Transformer, with normalization placed first and relative positions.",
+  "graph": [
+    {
+      "id": "ed",
+      "branches": [
+        {
+          "id": "enc",
+          "label": "Encoder",
+          "body": [
+            { "id": "tok", "label": "SentencePiece Tokenizer" },
+            { "id": "emb", "label": "Token Embedding" },
+            {
+              "id": "layers",
+              "label": "Encoder Layers",
+              "unit": "Encoder layer",
+              "body": [
+                { "id": "res1", "body": [ { "id": "attn", "label": "Self-Attention", "desc": "Adds a learned value that depends on the distance between tokens (relative position bias) to the attention scores. There is no separately added position embedding." } ] },
+                { "id": "res2", "body": [ { "id": "ff", "label": "Feed-Forward" } ] }
+              ]
+            },
+            { "id": "nf", "label": "Final LayerNorm" }
+          ]
+        },
+        {
+          "id": "dec",
+          "label": "Decoder",
+          "body": [
+            { "id": "emb", "label": "Token Embedding (Shared)", "desc": "Uses the same embedding table as the encoder." },
+            {
+              "id": "layers",
+              "label": "Decoder Layers",
+              "unit": "Decoder layer",
+              "body": [
+                { "id": "res1", "body": [ { "id": "attn", "label": "Masked Self-Attention" } ] },
+                { "id": "res3", "body": [ { "id": "ff", "label": "Feed-Forward" } ] }
+              ]
+            },
+            { "id": "nf", "label": "Final LayerNorm" },
+            { "id": "linear", "label": "Output Projection" }
+          ]
+        }
+      ]
+    }
+  ],
+  "links": [
+    { "label": "Encoder output → cross-attention" }
+  ],
+  "examples": [
+    {
+      "id": "translate",
+      "title": "Translating with a task name",
+      "streams": { "ed/dec": { "units": ["<start>"] } },
+      "notes": {
+        "ed": "The 'translate English to German:' at the very start of the input is the text that specifies the task. The model's architecture stays the same; changing only this text makes it do a different task."
+      }
+    }
+  ]
+}

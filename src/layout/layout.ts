@@ -1,5 +1,6 @@
 import type { ModelSpec, NodeSpec } from '../spec/schema';
 import { colorOf, ownParams, typeDef } from '../spec/registry';
+import { L } from '../i18n';
 
 /**
  * 스펙을 화면용 트리로 풀어낸 노드.
@@ -68,7 +69,7 @@ function make(spec: NodeSpec, parent: TNode, id: string, labelSuffix = '', thin 
   if (spec.type === 'repeat') {
     const count = spec.count ?? 1;
     const body = spec.body ?? [];
-    const unit = spec.unit ?? '블록';
+    const unit = spec.unit ?? L('블록', 'Block');
     const node: TNode = { ...base, type: 'repeat', label: spec.label ?? unit, kind: 'transparent', role: 'repeat' };
     const t = thinScale(count);
     for (let i = 0; i < count; i++) {
@@ -101,7 +102,7 @@ function make(spec: NodeSpec, parent: TNode, id: string, labelSuffix = '', thin 
 
   // 갈래: 여러 줄기를 위아래로 나란히 놓는다 (인코더·디코더, 두 탑, Inception 가지 등)
   if (spec.type === 'parallel') {
-    const node: TNode = { ...base, type: 'parallel', label: spec.label ?? '갈래', kind: 'transparent', role: 'parallel' };
+    const node: TNode = { ...base, type: 'parallel', label: spec.label ?? L('갈래', 'Branches'), kind: 'transparent', role: 'parallel' };
     const branches = (spec.branches ?? []) as { id: string; label?: string; body: NodeSpec[] }[];
     node.children = branches.map((b) => {
       const laneId = join(id, b.id);
@@ -127,15 +128,15 @@ function make(spec: NodeSpec, parent: TNode, id: string, labelSuffix = '', thin 
   }
 
   if (spec.type === 'loop') {
-    const node: TNode = { ...base, type: 'loop', label: spec.label ?? '순환 구간', kind: 'transparent', role: 'loop' };
+    const node: TNode = { ...base, type: 'loop', label: spec.label ?? L('순환 구간', 'Loop'), kind: 'transparent', role: 'loop' };
     node.children = (spec.body ?? []).map((c) => make(c, node, join(id, c.id)));
     return node;
   }
 
   if (spec.type === 'residual') {
-    const node: TNode = { ...base, type: 'residual', label: spec.label ?? '잔차 연결', kind: 'transparent', role: 'residual' };
+    const node: TNode = { ...base, type: 'residual', label: spec.label ?? L('잔차 연결', 'Residual connection'), kind: 'transparent', role: 'residual' };
     node.children = (spec.body ?? []).map((b) => make(b, node, join(id, b.id)));
-    node.children.push(make({ id: 'add', type: 'add', label: '잔차 더하기' }, node, join(id, 'add')));
+    node.children.push(make({ id: 'add', type: 'add', label: L('잔차 더하기', 'Residual add') }, node, join(id, 'add')));
     return node;
   }
 
@@ -159,7 +160,7 @@ function make(spec: NodeSpec, parent: TNode, id: string, labelSuffix = '', thin 
 function defaultLabel(spec: NodeSpec, fallback: string): string {
   if (spec.type === 'norm' && typeof spec.variant === 'string') return spec.variant;
   if (spec.type === 'activation' && typeof spec.activation === 'string') return spec.activation;
-  if (spec.type === 'conv' && typeof spec.kernel === 'number') return `${spec.kernel}×${spec.kernel} 합성곱`;
+  if (spec.type === 'conv' && typeof spec.kernel === 'number') return L(`${spec.kernel}×${spec.kernel} 합성곱`, `${spec.kernel}×${spec.kernel} conv`);
   return fallback;
 }
 

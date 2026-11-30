@@ -1,0 +1,121 @@
+{
+  "family": "Two-tower image–text model",
+  "group": "Transformer",
+  "params": "~151M",
+  "summary": "A model that reads images and text with separate encoders, turns each into a vector in the same 512-dimensional space, and compares how similar the two vectors are. It was trained so that matching image–text pairs end up close together and non-matching ones far apart. It is also used as the text-understanding component of image generation models.",
+  "graph": [
+    {
+      "id": "towers",
+      "branches": [
+        {
+          "id": "image",
+          "label": "Image encoder",
+          "body": [
+            {
+              "id": "patch",
+              "label": "Patch split + projection",
+              "desc": "Cuts the 224×224 image into 49 patches of 32×32."
+            },
+            {
+              "id": "cls",
+              "label": "[CLS] token and position",
+              "desc": "Prepends a [CLS] vector and adds position embeddings."
+            },
+            {
+              "id": "blocks",
+              "label": "Encoder block",
+              "unit": "Block"
+            },
+            {
+              "id": "post",
+              "label": "Final LayerNorm"
+            },
+            {
+              "id": "proj",
+              "label": "Projection to shared space",
+              "desc": "Turns the vector at the [CLS] position into 512 dimensions."
+            }
+          ]
+        },
+        {
+          "id": "text",
+          "label": "Text encoder",
+          "body": [
+            {
+              "id": "tok",
+              "label": "BPE tokenizer"
+            },
+            {
+              "id": "emb",
+              "label": "Token embedding"
+            },
+            {
+              "id": "pos",
+              "label": "Position embedding"
+            },
+            {
+              "id": "blocks",
+              "label": "Encoder block",
+              "unit": "Block"
+            },
+            {
+              "id": "post",
+              "label": "Final LayerNorm"
+            },
+            {
+              "id": "proj",
+              "label": "Projection to shared space",
+              "desc": "Turns the vector at the end-of-sentence token position into 512 dimensions."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sim",
+      "label": "Cosine similarity",
+      "desc": "Measures how closely the image vector and text vector point in the same direction. With several candidate texts, it picks the most similar one."
+    }
+  ],
+  "examples": [
+    {
+      "id": "dog",
+      "title": "Picking the caption that matches the photo",
+      "input": {
+        "text": "A dog photo and the text \"a photo of a dog\"",
+        "units": [
+          "Image vector",
+          "Text vector"
+        ]
+      },
+      "streams": {
+        "towers/image": {
+          "units": [
+            "[CLS]",
+            "Patch 1",
+            "Patch 2",
+            "Patch 3",
+            "Patch 4",
+            "Patch 5",
+            "Patch 6"
+          ]
+        },
+        "towers/text": {
+          "units": [
+            "<start>",
+            "a",
+            " photo",
+            " of",
+            " a",
+            " dog",
+            "<end>"
+          ]
+        }
+      },
+      "notes": {
+        "towers": "The top row reads the photo and the bottom row reads the text. The two rows don't look at each other; they compute separately.",
+        "sim": "Compares the two 512-dimensional vectors coming out of the two rows."
+      }
+    }
+  ]
+}

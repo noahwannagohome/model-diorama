@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { L } from '../i18n';
 
 /**
  * 모델 스펙 양식.
@@ -73,18 +74,18 @@ const RESERVED = ['settings', 'sidebar', 'customize', 'upgrade', 'downloads', 't
 
 z.setErrorMap((issue, ctx) => {
   if (issue.code === 'invalid_type') {
-    if (issue.received === 'undefined') return { message: '필수 항목입니다' };
-    return { message: `${issue.expected} 형식이어야 합니다 (현재 ${issue.received})` };
+    if (issue.received === 'undefined') return { message: L('필수 항목입니다', 'Required') };
+    return { message: L(`${issue.expected} 형식이어야 합니다 (현재 ${issue.received})`, `Expected ${issue.expected}, received ${issue.received}`) };
   }
   if (issue.code === 'too_small' && issue.type === 'array')
-    return { message: `항목이 최소 ${issue.minimum}개 필요합니다` };
+    return { message: L(`항목이 최소 ${issue.minimum}개 필요합니다`, `Needs at least ${issue.minimum} item${Number(issue.minimum) === 1 ? '' : 's'}`) };
   return { message: ctx.defaultError };
 });
 
 const nodeSchema: z.ZodType<NodeSpec> = z.lazy(() =>
   z
     .object({
-      id: z.string().regex(/^[A-Za-z0-9_-]+$/, 'id에는 영문·숫자·-·_ 만 쓸 수 있습니다'),
+      id: z.string().regex(/^[A-Za-z0-9_-]+$/, L('id에는 영문·숫자·-·_ 만 쓸 수 있습니다', 'id may contain only letters, digits, - and _')),
       type: z.string().min(1),
       label: z.string().optional(),
       desc: z.string().optional(),
@@ -104,16 +105,16 @@ const nodeSchema: z.ZodType<NodeSpec> = z.lazy(() =>
     .passthrough()
     .superRefine((n, ctx) => {
       if ((n.type === 'repeat' || n.type === 'loop') && !n.count)
-        ctx.addIssue({ code: 'custom', path: ['count'], message: `${n.type} 노드에는 count가 필요합니다` });
+        ctx.addIssue({ code: 'custom', path: ['count'], message: L(`${n.type} 노드에는 count가 필요합니다`, `${n.type} node requires count`) });
       if (['repeat', 'residual', 'group', 'loop'].includes(n.type) && !n.body)
-        ctx.addIssue({ code: 'custom', path: ['body'], message: `${n.type} 노드에는 body가 필요합니다` });
+        ctx.addIssue({ code: 'custom', path: ['body'], message: L(`${n.type} 노드에는 body가 필요합니다`, `${n.type} node requires body`) });
       if (n.type === 'parallel' && !n.branches)
-        ctx.addIssue({ code: 'custom', path: ['branches'], message: 'parallel 노드에는 branches가 필요합니다' });
+        ctx.addIssue({ code: 'custom', path: ['branches'], message: L('parallel 노드에는 branches가 필요합니다', 'parallel node requires branches') });
       for (const key of ['body', 'detail'] as const) {
         const seen = new Set<string>();
         (n[key] ?? []).forEach((c, i) => {
           if (seen.has(c.id))
-            ctx.addIssue({ code: 'custom', path: [key, i, 'id'], message: `id "${c.id}"가 중복됩니다` });
+            ctx.addIssue({ code: 'custom', path: [key, i, 'id'], message: L(`id "${c.id}"가 중복됩니다`, `Duplicate id "${c.id}"`) });
           seen.add(c.id);
         });
       }
@@ -150,8 +151,8 @@ const modelSchema = z
   .object({
     id: z
       .string()
-      .regex(/^[a-z0-9-]+$/, 'id에는 영문 소문자·숫자·- 만 쓸 수 있습니다')
-      .refine((v) => !RESERVED.includes(v) && !v.startsWith('comment-'), '사용할 수 없는 id입니다'),
+      .regex(/^[a-z0-9-]+$/, L('id에는 영문 소문자·숫자·- 만 쓸 수 있습니다', 'id may contain only lowercase letters, digits and -'))
+      .refine((v) => !RESERVED.includes(v) && !v.startsWith('comment-'), L('사용할 수 없는 id입니다', 'This id is reserved')),
     name: z.string().min(1),
     family: z.string().optional(),
     group: z.string().optional(),
@@ -167,7 +168,7 @@ const modelSchema = z
     const seen = new Set<string>();
     m.graph.forEach((c, i) => {
       if (seen.has(c.id))
-        ctx.addIssue({ code: 'custom', path: ['graph', i, 'id'], message: `id "${c.id}"가 중복됩니다` });
+        ctx.addIssue({ code: 'custom', path: ['graph', i, 'id'], message: L(`id "${c.id}"가 중복됩니다`, `Duplicate id "${c.id}"`) });
       seen.add(c.id);
     });
   });
@@ -178,7 +179,7 @@ export function parseModel(raw: unknown): ParseResult {
   const r = modelSchema.safeParse(raw);
   if (r.success) return { ok: true, model: r.data as ModelSpec };
   const errors = r.error.issues.slice(0, 12).map((i) => {
-    const path = i.path.length ? i.path.join(' › ') : '(최상위)';
+    const path = i.path.length ? i.path.join(' › ') : L('(최상위)', '(top level)');
     return `${path}: ${i.message}`;
   });
   return { ok: false, errors };
@@ -189,7 +190,7 @@ export function parseModelText(text: string): ParseResult {
   try {
     raw = JSON.parse(text);
   } catch (e) {
-    return { ok: false, errors: [`JSON 문법 오류: ${(e as Error).message}`] };
+    return { ok: false, errors: [L(`JSON 문법 오류: ${(e as Error).message}`, `JSON syntax error: ${(e as Error).message}`)] };
   }
   return parseModel(raw);
 }

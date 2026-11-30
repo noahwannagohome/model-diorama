@@ -1,0 +1,444 @@
+{
+  "family": "Convolutional neural network (Inception)",
+  "params": "~7M",
+  "summary": "A model built by stacking Inception modules, which use filters of several sizes side by side in one layer. By reducing channels with 1×1 convolutions, it is much deeper than AlexNet yet has far fewer parameters. The two auxiliary classifiers used for training are not drawn.",
+  "graph": [
+    {
+      "id": "conv1",
+      "label": "7×7 convolution"
+    },
+    {
+      "id": "pool1",
+      "label": "Max pooling"
+    },
+    {
+      "id": "conv2r",
+      "label": "1×1 convolution"
+    },
+    {
+      "id": "conv2",
+      "label": "3×3 convolution"
+    },
+    {
+      "id": "pool2",
+      "label": "Max pooling"
+    },
+    {
+      "id": "inc3a",
+      "label": "Inception 3a · 256 channels",
+      "desc": "Sends the same input down four branches, looks at it with filters of different sizes, then concatenates the results. The 1×1 convolutions before the 3×3 and 5×5 reduce channels to save computation. A ReLU follows each convolution.",
+      "body": [
+        {
+          "id": "br",
+          "branches": [
+            {
+              "id": "b3",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "Pooling",
+              "body": [
+                {
+                  "id": "p",
+                  "label": "3×3 max pooling"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inc3b",
+      "label": "Inception 3b · 480 channels",
+      "desc": "Sends the same input down four branches, looks at it with filters of different sizes, then concatenates the results. The 1×1 convolutions before the 3×3 and 5×5 reduce channels to save computation. A ReLU follows each convolution.",
+      "body": [
+        {
+          "id": "br",
+          "branches": [
+            {
+              "id": "b3",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "Pooling",
+              "body": [
+                {
+                  "id": "p",
+                  "label": "3×3 max pooling"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pool3",
+      "label": "Max pooling"
+    },
+    {
+      "id": "inc4a",
+      "label": "Inception 4a · 512 channels",
+      "desc": "Sends the same input down four branches, looks at it with filters of different sizes, then concatenates the results. The 1×1 convolutions before the 3×3 and 5×5 reduce channels to save computation. A ReLU follows each convolution.",
+      "body": [
+        {
+          "id": "br",
+          "branches": [
+            {
+              "id": "b3",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "Pooling",
+              "body": [
+                {
+                  "id": "p",
+                  "label": "3×3 max pooling"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inc4b",
+      "label": "Inception 4b · 512 channels",
+      "desc": "Sends the same input down four branches, looks at it with filters of different sizes, then concatenates the results. The 1×1 convolutions before the 3×3 and 5×5 reduce channels to save computation. A ReLU follows each convolution.",
+      "body": [
+        {
+          "id": "br",
+          "branches": [
+            {
+              "id": "b3",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "Pooling",
+              "body": [
+                {
+                  "id": "p",
+                  "label": "3×3 max pooling"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inc4c",
+      "label": "Inception 4c · 512 channels",
+      "desc": "Sends the same input down four branches, looks at it with filters of different sizes, then concatenates the results. The 1×1 convolutions before the 3×3 and 5×5 reduce channels to save computation. A ReLU follows each convolution.",
+      "body": [
+        {
+          "id": "br",
+          "branches": [
+            {
+              "id": "b3",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "Pooling",
+              "body": [
+                {
+                  "id": "p",
+                  "label": "3×3 max pooling"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inc4d",
+      "label": "Inception 4d · 528 channels",
+      "desc": "Sends the same input down four branches, looks at it with filters of different sizes, then concatenates the results. The 1×1 convolutions before the 3×3 and 5×5 reduce channels to save computation. A ReLU follows each convolution.",
+      "body": [
+        {
+          "id": "br",
+          "branches": [
+            {
+              "id": "b3",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "Pooling",
+              "body": [
+                {
+                  "id": "p",
+                  "label": "3×3 max pooling"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inc4e",
+      "label": "Inception 4e · 832 channels",
+      "desc": "Sends the same input down four branches, looks at it with filters of different sizes, then concatenates the results. The 1×1 convolutions before the 3×3 and 5×5 reduce channels to save computation. A ReLU follows each convolution.",
+      "body": [
+        {
+          "id": "br",
+          "branches": [
+            {
+              "id": "b3",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "Pooling",
+              "body": [
+                {
+                  "id": "p",
+                  "label": "3×3 max pooling"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pool4",
+      "label": "Max pooling"
+    },
+    {
+      "id": "inc5a",
+      "label": "Inception 5a · 832 channels",
+      "desc": "Sends the same input down four branches, looks at it with filters of different sizes, then concatenates the results. The 1×1 convolutions before the 3×3 and 5×5 reduce channels to save computation. A ReLU follows each convolution.",
+      "body": [
+        {
+          "id": "br",
+          "branches": [
+            {
+              "id": "b3",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "Pooling",
+              "body": [
+                {
+                  "id": "p",
+                  "label": "3×3 max pooling"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inc5b",
+      "label": "Inception 5b · 1024 channels",
+      "desc": "Sends the same input down four branches, looks at it with filters of different sizes, then concatenates the results. The 1×1 convolutions before the 3×3 and 5×5 reduce channels to save computation. A ReLU follows each convolution.",
+      "body": [
+        {
+          "id": "br",
+          "branches": [
+            {
+              "id": "b3",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "b5",
+              "body": [
+                {
+                  "id": "r",
+                  "label": "1×1 reduce"
+                }
+              ]
+            },
+            {
+              "id": "bp",
+              "label": "Pooling",
+              "body": [
+                {
+                  "id": "p",
+                  "label": "3×3 max pooling"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "avgpool",
+      "label": "Global average pooling"
+    },
+    {
+      "id": "fc",
+      "label": "Fully connected layer"
+    }
+  ],
+  "examples": [
+    {
+      "id": "bird",
+      "title": "Classifying a bird photo",
+      "input": {
+        "text": "Bird photo (224×224)"
+      },
+      "output": {
+        "steps": [
+          {
+            "pick": "redpoll",
+            "candidates": [
+              [
+                "redpoll",
+                0.74
+              ],
+              [
+                "brambling",
+                0.13
+              ],
+              [
+                "sparrow",
+                0.06
+              ],
+              [
+                "great tit",
+                0.03
+              ],
+              [
+                "wren",
+                0.01
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "inc3a": "The input splits into four branches that go through 1×1, 3×3, and 5×5 filters and pooling separately, then merge again. Click twice to see the inner branches."
+      }
+    }
+  ]
+}

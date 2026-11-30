@@ -1,0 +1,38 @@
+{
+  "family": "Convolutional Neural Network",
+  "summary": "A model that made deep convolutional networks trainable by adding residual connections that skip over layers. Going up the network, the resolution shrinks and the number of channels grows.",
+  "graph": [
+    { "id": "conv1", "label": "7×7 Convolution" },
+    { "id": "pool1", "label": "Max Pooling" },
+    {
+      "id": "stage1",
+      "label": "Stage 1 · 56×56",
+      "unit": "Bottleneck block",
+      "desc": "A bottleneck design: a 1×1 convolution reduces the channels, a 3×3 convolution extracts patterns, and a 1×1 convolution expands the channels again."
+    },
+    { "id": "stage2", "label": "Stage 2 · 28×28", "unit": "Bottleneck block" },
+    { "id": "stage3", "label": "Stage 3 · 14×14", "unit": "Bottleneck block" },
+    { "id": "stage4", "label": "Stage 4 · 7×7", "unit": "Bottleneck block" },
+    { "id": "avgpool", "label": "Global Average Pooling", "desc": "Reduces the 7×7 feature map to a single average per channel, making a 2,048-dimensional vector." },
+    { "id": "fc", "label": "Fully Connected Layer" }
+  ],
+  "examples": [
+    {
+      "id": "dog",
+      "title": "Classifying a dog photo",
+      "input": { "text": "Dog photo (224×224)" },
+      "output": {
+        "steps": [
+          {
+            "pick": "Golden retriever",
+            "candidates": [["Golden retriever", 0.83], ["Labrador retriever", 0.09], ["Kuvasz", 0.02], ["Cocker spaniel", 0.02], ["Great Pyrenees", 0.01]]
+          }
+        ]
+      },
+      "notes": {
+        "conv1": "The image, which comes in as 3 color channels, becomes 64 feature maps. The three strands on screen represent the input channels.",
+        "stage4": "The resolution has shrunk to 7×7, but the channels have grown to 2,048, so the information is more about 'what it is' than where it is."
+      }
+    }
+  ]
+}
