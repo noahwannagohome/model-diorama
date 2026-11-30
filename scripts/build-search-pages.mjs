@@ -1,7 +1,7 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-const site = 'https://noahwannagohome.github.io/model-atlas/';
+const site = 'https://noah-model-atlas.vercel.app/';
 const template = await readFile('dist/index.html', 'utf8');
 const modelDir = 'src/models';
 const files = (await readdir(modelDir)).filter((file) => file.endsWith('.json'));
@@ -20,6 +20,17 @@ const urls = [];
 async function writePage({ path, route, title, heading, description, body }) {
   const url = new URL(path, site).href;
   const home = '../'.repeat(path.split('/').filter(Boolean).length) || './';
+  const schema = path ? {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: '모델 아틀라스', item: site },
+      { '@type': 'ListItem', position: 2, name: heading, item: url },
+    ],
+  } : {
+    '@context': 'https://schema.org', '@type': 'WebSite',
+    name: '모델 아틀라스', alternateName: 'Model Atlas', url: site, inLanguage: 'ko',
+  };
   const meta = [
     '<title>' + escape(title) + '</title>',
     '<meta name="description" content="' + escape(description) + '" />',
@@ -30,7 +41,12 @@ async function writePage({ path, route, title, heading, description, body }) {
     '<meta property="og:title" content="' + escape(title) + '" />',
     '<meta property="og:description" content="' + escape(description) + '" />',
     '<meta property="og:url" content="' + url + '" />',
-    '<meta name="twitter:card" content="summary" />',
+    '<meta property="og:image" content="' + site + 'atlas-preview.png" />',
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    '<meta property="og:image:alt" content="모델 아틀라스 · 신경망 구조 시각화" />',
+    '<meta name="twitter:card" content="summary_large_image" />',
+    '<script type="application/ld+json">' + JSON.stringify(schema).replace(/</g, '\\u003c') + '</script>',
   ].join('\n    ');
   const html = template
     .replace('<html lang="ko">', '<html lang="ko" data-atlas-route="' + route + '" data-atlas-home="' + home + '">')
@@ -61,3 +77,5 @@ for (const m of models) {
 await writeFile('dist/sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   urls.map((url) => '  <url><loc>' + escape(url) + '</loc></url>').join('\n') + '\n</urlset>\n');
+
+await writeFile('dist/robots.txt', 'User-agent: *\nAllow: /\n\nSitemap: ' + site + 'sitemap.xml\n');
