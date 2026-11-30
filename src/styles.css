@@ -188,6 +188,35 @@ ul {
   align-items: flex-end;
   justify-content: space-between;
 }
+.gallery-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lang-switch {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 2px;
+  flex: none;
+}
+.lang-switch button {
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background 0.15s, color 0.15s;
+}
+.lang-switch button:hover {
+  color: var(--ink);
+}
+.lang-switch button.is-on {
+  background: rgba(150, 175, 225, 0.16);
+  color: var(--ink);
+}
 .gallery-head h1 {
   font-family: var(--font-display);
   font-weight: 300;
@@ -923,6 +952,9 @@ ul {
   font-size: 10.5px;
   letter-spacing: 0.06em;
   color: var(--lamp);
+}
+:root[lang='en'] .fl-card::before {
+  content: 'Input text';
 }
 .fl-tok {
   padding: 0 6px;
