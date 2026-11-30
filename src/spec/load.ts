@@ -10,8 +10,6 @@ export interface Entry {
 }
 
 const KEY = 'model-diorama:my-models';
-/** 이름을 바꾸기 전(모델 아틀라스)에 쓰던 저장 키. 새 키가 비어 있으면 여기서 읽는다 */
-const OLD_KEY = 'model-atlas:my-models';
 
 /** src/models 폴더의 JSON을 모두 읽어 검증한다. 파일을 넣기만 하면 갤러리에 나타난다. */
 export function loadBuiltins(): Entry[] {
@@ -29,7 +27,7 @@ export function loadBuiltins(): Entry[] {
 
 export function loadMine(): Entry[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? localStorage.getItem(OLD_KEY) ?? '[]') as unknown[];
+    const raw = JSON.parse(localStorage.getItem(KEY) ?? '[]') as unknown[];
     return raw.flatMap((r): Entry[] => {
       const p = parseModel(r);
       return p.ok ? [{ id: p.model.id, model: p.model, mine: true }] : [];
