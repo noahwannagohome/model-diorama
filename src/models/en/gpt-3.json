@@ -18,7 +18,7 @@
     {
       "id": "blocks",
       "label": "Transformer block",
-      "unit": "block",
+      "unit": "Block",
       "body": [
         {
           "id": "res1",

@@ -16,7 +16,7 @@
             {
               "id": "layers",
               "label": "Encoder Layers",
-              "unit": "Encoder Layer",
+              "unit": "Encoder layer",
               "body": [
                 { "id": "res1", "body": [ { "id": "attn", "label": "Self-Attention", "desc": "Adds a learned value that depends on the distance between tokens (relative position bias) to the attention scores. There is no separately added position embedding." } ] },
                 { "id": "res2", "body": [ { "id": "ff", "label": "Feed-Forward" } ] }
@@ -33,7 +33,7 @@
             {
               "id": "layers",
               "label": "Decoder Layers",
-              "unit": "Decoder Layer",
+              "unit": "Decoder layer",
               "body": [
                 { "id": "res1", "body": [ { "id": "attn", "label": "Masked Self-Attention" } ] },
                 { "id": "res3", "body": [ { "id": "ff", "label": "Feed-Forward" } ] }

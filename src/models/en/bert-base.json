@@ -23,7 +23,7 @@
     {
       "id": "layers",
       "label": "Encoder layer",
-      "unit": "layer",
+      "unit": "Layer",
       "desc": "The order is attention → add → normalize, then MLP → add → normalize. This is the Post-LN structure, where normalization comes after.",
       "body": [
         {

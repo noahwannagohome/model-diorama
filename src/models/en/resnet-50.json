@@ -7,12 +7,12 @@
     {
       "id": "stage1",
       "label": "Stage 1 · 56×56",
-      "unit": "Bottleneck Block",
+      "unit": "Bottleneck block",
       "desc": "A bottleneck design: a 1×1 convolution reduces the channels, a 3×3 convolution extracts patterns, and a 1×1 convolution expands the channels again."
     },
-    { "id": "stage2", "label": "Stage 2 · 28×28", "unit": "Bottleneck Block" },
-    { "id": "stage3", "label": "Stage 3 · 14×14", "unit": "Bottleneck Block" },
-    { "id": "stage4", "label": "Stage 4 · 7×7", "unit": "Bottleneck Block" },
+    { "id": "stage2", "label": "Stage 2 · 28×28", "unit": "Bottleneck block" },
+    { "id": "stage3", "label": "Stage 3 · 14×14", "unit": "Bottleneck block" },
+    { "id": "stage4", "label": "Stage 4 · 7×7", "unit": "Bottleneck block" },
     { "id": "avgpool", "label": "Global Average Pooling", "desc": "Reduces the 7×7 feature map to a single average per channel, making a 2,048-dimensional vector." },
     { "id": "fc", "label": "Fully Connected Layer" }
   ],

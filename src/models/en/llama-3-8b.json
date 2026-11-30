@@ -15,7 +15,7 @@
     {
       "id": "layers",
       "label": "Decoder layer",
-      "unit": "layer",
+      "unit": "Layer",
       "desc": "The order is normalize → attention → add, then normalize → feed-forward → add.",
       "body": [
         {
