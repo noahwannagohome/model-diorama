@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import type { ModelSpec } from '../spec/schema';
 import { colorOf } from '../spec/registry';
+import { L } from '../i18n';
 import {
   buildTree,
   computeLayout,
@@ -1019,8 +1020,11 @@ export class ModelView {
           n.role !== 'loop'
             ? `${n.label} ×${n.children.length}`
             : n.spec.recurrent
-              ? `${n.label} · 토큰마다 한 번씩, 같은 가중치로`
-              : `${n.label} · 같은 가중치로 ${n.spec.count ?? 2}번 통과`;
+              ? L(`${n.label} · 토큰마다 한 번씩, 같은 가중치로`, `${n.label} · once per token, same weights`)
+              : L(
+                  `${n.label} · 같은 가중치로 ${n.spec.count ?? 2}번 통과`,
+                  `${n.label} · ${n.spec.count ?? 2} passes, same weights`,
+                );
         el.appendChild(s);
         this.labelLayer.appendChild(el);
         this.bracketEls.set(n.id, el);

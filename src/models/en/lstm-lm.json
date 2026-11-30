@@ -1,0 +1,44 @@
+{
+  "family": "Recurrent neural network",
+  "group": "RNN",
+  "org": "Technical University of Munich (LSTM cell)",
+  "params": "~20M",
+  "summary": "The standard architecture for sequential data like text and audio before the transformer. It reads tokens one at a time, updating its memory, and reuses the same weights for every token. The LSTM cell appeared in 1997; the configuration drawn here (2 layers, 650 hidden, 10K vocabulary) is the medium size used in 2014 language modeling experiments.",
+  "graph": [
+    {
+      "id": "tok",
+      "label": "Split into words"
+    },
+    {
+      "id": "emb",
+      "label": "Word embedding"
+    },
+    {
+      "id": "time",
+      "label": "Time loop",
+      "body": [
+        {
+          "id": "lstm1",
+          "label": "LSTM layer 1"
+        },
+        {
+          "id": "lstm2",
+          "label": "LSTM layer 2"
+        }
+      ]
+    },
+    {
+      "id": "out",
+      "label": "Output projection"
+    }
+  ],
+  "examples": [
+    {
+      "id": "next",
+      "title": "Guessing the next word",
+      "notes": {
+        "time": "It doesn't see all the tokens at once. It reads one, updates its memory, then follows the arrow below back to read the next token. It uses the same weights every time."
+      }
+    }
+  ]
+}

@@ -1,0 +1,129 @@
+{
+  "family": "Decoder transformer (MoE)",
+  "group": "LLM",
+  "params": "671B (~37B used per token)",
+  "summary": "A model that combines MLA attention, which compresses K and V into small latent vectors for storage, with MoE that picks 8 of 256 experts. It also comes with an MTP module that predicts the next two tokens during training (not drawn here). The GLM-5 family is based on this architecture.",
+  "graph": [
+    {
+      "id": "tokenizer",
+      "label": "BPE tokenizer"
+    },
+    {
+      "id": "embed",
+      "label": "Token embedding"
+    },
+    {
+      "id": "dense",
+      "label": "Dense layer",
+      "unit": "Dense layer",
+      "desc": "The first 3 layers use an ordinary feed-forward network without splitting into experts.",
+      "body": [
+        {
+          "id": "res1",
+          "body": [
+            {
+              "id": "attn",
+              "label": "MLA attention",
+              "desc": "Instead of storing K and V separately for each head, it compresses them into a single 512-dimensional latent vector for storage.",
+              "detail": [
+                {
+                  "id": "q",
+                  "label": "Q projection (low-rank)",
+                  "desc": "Queries are made by passing through 1,536 dimensions."
+                },
+                {
+                  "id": "kv",
+                  "label": "K·V compression",
+                  "desc": "Reduces 7,168 dimensions to 512. Only this latent vector and 64 dimensions for position are stored in the KV cache."
+                },
+                {
+                  "id": "heads",
+                  "label": "Attention heads ×128",
+                  "desc": "Expands the latent vector back out to make per-head K and V, then computes attention."
+                },
+                {
+                  "id": "o",
+                  "label": "Output projection"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "res2",
+          "body": [
+            {
+              "id": "ffn",
+              "label": "Feed-forward (SwiGLU)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "moe",
+      "label": "MoE layer",
+      "unit": "MoE layer",
+      "body": [
+        {
+          "id": "res1",
+          "body": [
+            {
+              "id": "attn",
+              "label": "MLA attention",
+              "desc": "Instead of storing K and V separately for each head, it compresses them into a single 512-dimensional latent vector for storage.",
+              "detail": [
+                {
+                  "id": "q",
+                  "label": "Q projection (low-rank)",
+                  "desc": "Queries are made by passing through 1,536 dimensions."
+                },
+                {
+                  "id": "kv",
+                  "label": "K·V compression",
+                  "desc": "Reduces 7,168 dimensions to 512. Only this latent vector and 64 dimensions for position are stored in the KV cache."
+                },
+                {
+                  "id": "heads",
+                  "label": "Attention heads ×128",
+                  "desc": "Expands the latent vector back out to make per-head K and V, then computes attention."
+                },
+                {
+                  "id": "o",
+                  "label": "Output projection"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "res2",
+          "body": [
+            {
+              "id": "moe",
+              "desc": "Picks 8 of 256 experts for each token. On top of that is 1 shared expert that every token always passes through."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "normf",
+      "label": "Final RMSNorm"
+    },
+    {
+      "id": "unembed",
+      "label": "Output projection"
+    }
+  ],
+  "examples": [
+    {
+      "id": "sum",
+      "title": "Continuing a calculation",
+      "notes": {
+        "dense": "The first 3 layers use a feed-forward network without splitting into experts.",
+        "moe": "In each of the 58 layers, 8 experts are picked and used for each token."
+      }
+    }
+  ]
+}

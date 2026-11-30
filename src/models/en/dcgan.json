@@ -1,0 +1,63 @@
+{
+  "family": "Generative adversarial network",
+  "group": "Generative",
+  "params": "Around ten million (varies by implementation)",
+  "summary": "A model that made the GAN, where two neural networks learn by competing, stable by using convolutions. The generator makes an image from random numbers, and the discriminator tells whether it is real or fake. The generator's channel counts follow the paper's figure; the discriminator is an example that mirrors it.",
+  "graph": [
+    {
+      "id": "gen",
+      "label": "Generator",
+      "desc": "Starts from 100 random numbers and doubles the resolution step by step to make a 64×64 image.",
+      "body": [
+        {
+          "id": "proj",
+          "label": "Project, then reshape to 4×4×1024"
+        }
+      ]
+    },
+    {
+      "id": "disc",
+      "label": "Discriminator",
+      "desc": "Examines the image while halving its resolution, then outputs a single probability that it is real.",
+      "body": [
+        {
+          "id": "out",
+          "label": "Verdict"
+        }
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "fake",
+      "title": "Judging a generated image",
+      "input": {
+        "text": "100 random numbers",
+        "units": [
+          "100 noise values"
+        ]
+      },
+      "output": {
+        "steps": [
+          {
+            "pick": "fake",
+            "candidates": [
+              [
+                "fake",
+                0.58
+              ],
+              [
+                "real",
+                0.42
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "gen": "100 numbers start at 4×4 and grow to 8, 16, 32, 64 to become an image.",
+        "disc": "Shrinks the generated image back down to tell whether it is real. During training, real photos are fed in alternately as well."
+      }
+    }
+  ]
+}

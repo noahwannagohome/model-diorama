@@ -1,0 +1,67 @@
+{
+  "family": "Encoder transformer",
+  "group": "Transformer",
+  "summary": "An encoder that reads the whole sentence at once, in both directions. It was trained by guessing masked-out words, and serves as the base model for tasks that require understanding sentences.",
+  "graph": [
+    {
+      "id": "tokenizer",
+      "label": "WordPiece tokenizer"
+    },
+    {
+      "id": "tok",
+      "label": "Token embedding"
+    },
+    {
+      "id": "seg",
+      "label": "Segment embedding",
+      "desc": "Adds a vector indicating whether the token belongs to the first sentence or the second."
+    },
+    {
+      "id": "pos",
+      "label": "Position embedding"
+    },
+    {
+      "id": "layers",
+      "label": "Encoder layer",
+      "unit": "layer",
+      "desc": "The order is attention → add → normalize, then MLP → add → normalize. This is the Post-LN structure, where normalization comes after.",
+      "body": [
+        {
+          "id": "res1",
+          "body": [
+            {
+              "id": "attn",
+              "label": "Bidirectional self-attention",
+              "desc": "Each token attends to all tokens before and after it. With no mask hiding anything, it sees the context of the whole sentence at once."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mlm",
+      "label": "MLM head",
+      "desc": "Processes the vector at the masked position once more for word prediction.",
+      "body": [
+        {
+          "id": "dense",
+          "label": "Transform"
+        }
+      ]
+    },
+    {
+      "id": "decoder",
+      "label": "Output projection"
+    }
+  ],
+  "examples": [
+    {
+      "id": "mask",
+      "title": "Fill in the blank",
+      "notes": {
+        "layers": "The vector at the [MASK] position attends to 'france' and 'capital' on either side, narrowing down which word fits.",
+        "mlm": "Only the vector at the [MASK] position is taken out and used for the prediction."
+      }
+    }
+  ]
+}
