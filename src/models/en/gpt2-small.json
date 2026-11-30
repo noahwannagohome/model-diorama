@@ -18,7 +18,7 @@
     {
       "id": "blocks",
       "label": "Transformer block",
-      "unit": "block",
+      "unit": "Block",
       "desc": "Computes in the order normalize → attention → add, then normalize → MLP → add. This is the Pre-LN structure, where normalization comes first.",
       "body": [
         {

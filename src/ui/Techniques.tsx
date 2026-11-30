@@ -92,6 +92,13 @@ function DSA({ t }: { t: number }) {
   );
 }
 
+/** 주격 조사: 받침이 있으면 '이', 없으면 '가' (한글이 아니면 '가', 예: MTP가) */
+function subjectParticle(word: string) {
+  const c = word.charCodeAt(word.length - 1);
+  if (c < 0xac00 || c > 0xd7a3) return '가';
+  return (c - 0xac00) % 28 ? '이' : '가';
+}
+
 function MTP({ t, who = 'MTP' }: { t: number; who?: string }) {
   const cyc = Math.floor(t / 4.2);
   const ph = (t / 4.2) % 1;
@@ -119,7 +126,7 @@ function MTP({ t, who = 'MTP' }: { t: number; who?: string }) {
           </g>
         ) : null;
       })}
-      <Txt x={bx(base)} y={64} size={9} fill={C.lamp}>{L(`${who}가 내놓은 초안 3개`, `3 drafts from ${who}`)}</Txt>
+      <Txt x={bx(base)} y={64} size={9} fill={C.lamp}>{L(`${who}${subjectParticle(who)} 내놓은 초안 3개`, `3 drafts from ${who}`)}</Txt>
       <Rect x={12} y={84} w={296} h={30} fill={C.soft} stroke={ph > 0.4 && ph < 0.6 ? C.lamp : C.line} r={6} />
       {ph > 0.4 && ph < 0.6 && <Rect x={12} y={84} w={296} h={30} fill={C.lamp} op={0.18} r={6} />}
       <Txt x={160} y={103} anchor="middle" fill={C.ink}>{L('본 모델: 초안 3개를 한 번에 검증', 'Main model: verifies all 3 in one pass')}</Txt>
@@ -642,8 +649,8 @@ function TopP() {
           return (
             <g key={label} opacity={keep ? 1 : 0.3}>
               <Txt x={70} y={22 + i * 19} anchor="end" mono fill={C.ink}>{label}</Txt>
-              <Rect x={78} y={12 + i * 19} w={prob * 380} h={12} fill={keep ? C.lamp : C.mid} />
-              <Txt x={84 + prob * 380} y={22 + i * 19} size={9} mono>{Math.round(prob * 100)}%</Txt>
+              <Rect x={78} y={12 + i * 19} w={prob * 340} h={12} fill={keep ? C.lamp : C.mid} />
+              <Txt x={84 + prob * 340} y={22 + i * 19} size={9} mono>{Math.round(prob * 100)}%</Txt>
               {keep ? null : <Txt x={308} y={22 + i * 19} anchor="end" size={9} fill={C.bad}>{L('제외', 'Dropped')}</Txt>}
             </g>
           );

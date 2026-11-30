@@ -10,7 +10,7 @@
     {
       "id": "s1",
       "label": "16 channels · 112×112",
-      "unit": "Inverted Bottleneck Block",
+      "unit": "Inverted bottleneck block",
       "desc": "An 'inverted bottleneck' design: it comes in narrow, widens, then narrows again. The first block of each stage has no skip connection because the resolution or channel count changes.",
       "body": [
         {
@@ -33,7 +33,7 @@
     {
       "id": "s2",
       "label": "24 channels · 56×56",
-      "unit": "Inverted Bottleneck Block",
+      "unit": "Inverted bottleneck block",
       "desc": "An 'inverted bottleneck' design: it comes in narrow, widens, then narrows again. The first block of each stage has no skip connection because the resolution or channel count changes.",
       "body": [
         {
@@ -61,7 +61,7 @@
     {
       "id": "s3",
       "label": "32 channels · 28×28",
-      "unit": "Inverted Bottleneck Block",
+      "unit": "Inverted bottleneck block",
       "desc": "An 'inverted bottleneck' design: it comes in narrow, widens, then narrows again. The first block of each stage has no skip connection because the resolution or channel count changes.",
       "body": [
         {
@@ -89,7 +89,7 @@
     {
       "id": "s4",
       "label": "64 channels · 14×14",
-      "unit": "Inverted Bottleneck Block",
+      "unit": "Inverted bottleneck block",
       "desc": "An 'inverted bottleneck' design: it comes in narrow, widens, then narrows again. The first block of each stage has no skip connection because the resolution or channel count changes.",
       "body": [
         {
@@ -117,7 +117,7 @@
     {
       "id": "s5",
       "label": "96 channels · 14×14",
-      "unit": "Inverted Bottleneck Block",
+      "unit": "Inverted bottleneck block",
       "desc": "An 'inverted bottleneck' design: it comes in narrow, widens, then narrows again. The first block of each stage has no skip connection because the resolution or channel count changes.",
       "body": [
         {
@@ -145,7 +145,7 @@
     {
       "id": "s6",
       "label": "160 channels · 7×7",
-      "unit": "Inverted Bottleneck Block",
+      "unit": "Inverted bottleneck block",
       "desc": "An 'inverted bottleneck' design: it comes in narrow, widens, then narrows again. The first block of each stage has no skip connection because the resolution or channel count changes.",
       "body": [
         {
@@ -173,7 +173,7 @@
     {
       "id": "s7",
       "label": "320 channels · 7×7",
-      "unit": "Inverted Bottleneck Block",
+      "unit": "Inverted bottleneck block",
       "desc": "An 'inverted bottleneck' design: it comes in narrow, widens, then narrows again. The first block of each stage has no skip connection because the resolution or channel count changes.",
       "body": [
         {

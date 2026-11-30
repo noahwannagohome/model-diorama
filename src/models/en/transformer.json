@@ -17,7 +17,7 @@
             {
               "id": "layers",
               "label": "Encoder Layers",
-              "unit": "Encoder Layer",
+              "unit": "Encoder layer",
               "desc": "Self-attention → add & norm, then feed-forward → add & norm.",
               "body": [
                 { "id": "res1", "body": [ { "id": "attn", "label": "Self-Attention", "desc": "Every token in the input sentence attends to every other. There is no mask." } ] },
@@ -35,7 +35,7 @@
             {
               "id": "layers",
               "label": "Decoder Layers",
-              "unit": "Decoder Layer",
+              "unit": "Decoder layer",
               "desc": "Three parts: masked self-attention, cross-attention and feed-forward, each followed by add & norm.",
               "body": [
                 { "id": "res1", "body": [ { "id": "attn", "label": "Masked Self-Attention", "desc": "Within the translation written so far, attends only to earlier tokens." } ] },

@@ -46,7 +46,7 @@
     {
       "id": "pre",
       "label": "Front section · one pass",
-      "unit": "Front layers",
+      "unit": "Front layer",
       "body": [
         {
           "id": "res1",
@@ -80,7 +80,7 @@
         {
           "id": "core",
           "label": "Looped layers",
-          "unit": "Looped layers",
+          "unit": "Looped layer",
           "desc": "Layers 27 through 54. After reaching the end, it goes back to the start and computes once more with the same weights.",
           "body": [
             {
@@ -113,7 +113,7 @@
     {
       "id": "post",
       "label": "Back section · one pass",
-      "unit": "Back layers",
+      "unit": "Back layer",
       "body": [
         {
           "id": "res1",
@@ -153,6 +153,96 @@
     {
       "id": "sky",
       "title": "Answering a question",
+      "input": {
+        "text": "Why is the sky blue?",
+        "units": [
+          "Why",
+          " is",
+          " the",
+          " sky",
+          " blue",
+          "?"
+        ]
+      },
+      "output": {
+        "steps": [
+          {
+            "pick": " Sunlight",
+            "candidates": [
+              [
+                " Sunlight",
+                0.52
+              ],
+              [
+                " Because",
+                0.21
+              ],
+              [
+                " The",
+                0.08
+              ],
+              [
+                " Light",
+                0.06
+              ],
+              [
+                " Air",
+                0.04
+              ]
+            ]
+          },
+          {
+            "pick": " is",
+            "candidates": [
+              [
+                " is",
+                0.74
+              ],
+              [
+                " gets",
+                0.15
+              ],
+              [
+                " scatters",
+                0.05
+              ],
+              [
+                " hits",
+                0.02
+              ],
+              [
+                " from",
+                0.01
+              ]
+            ]
+          },
+          {
+            "pick": " scattered",
+            "candidates": [
+              [
+                " scattered",
+                0.48
+              ],
+              [
+                " spread",
+                0.33
+              ],
+              [
+                " bent",
+                0.07
+              ],
+              [
+                " absorbed",
+                0.04
+              ],
+              [
+                " split",
+                0.03
+              ]
+            ]
+          }
+        ]
+      },
       "notes": {
         "loop": "The 28 layers of the loop section. After passing through to the end, it follows the arrow below back to the start and passes through once more with the same weights.",
         "dense": "The first 3 layers use a feed-forward network without splitting into experts."

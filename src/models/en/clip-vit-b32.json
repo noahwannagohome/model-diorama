@@ -24,7 +24,7 @@
             {
               "id": "blocks",
               "label": "Encoder block",
-              "unit": "block"
+              "unit": "Block"
             },
             {
               "id": "post",
@@ -56,7 +56,7 @@
             {
               "id": "blocks",
               "label": "Encoder block",
-              "unit": "block"
+              "unit": "Block"
             },
             {
               "id": "post",

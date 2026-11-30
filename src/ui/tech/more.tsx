@@ -308,8 +308,8 @@ export function Softmax({ t }: P) {
             <Txt x={70} y={36 + i * 22} anchor="end" mono fill={C.ink}>{l}</Txt>
             <Rect x={78} y={26 + i * 22} w={(z[i] / 3) * 92} h={13} fill={C.proj} op={0.4 + 0.5 * (1 - ph)} />
             <Txt x={82 + (z[i] / 3) * 92} y={36 + i * 22} size={9} mono>{z[i].toFixed(1)}</Txt>
-            <Rect x={196} y={26 + i * 22} w={p * 190} h={13} fill={C.out} op={0.4 + 0.5 * ph} />
-            <Txt x={200 + p * 190} y={36 + i * 22} size={9} mono>{Math.round(p * 100)}%</Txt>
+            <Rect x={196} y={26 + i * 22} w={p * 170} h={13} fill={C.out} op={0.4 + 0.5 * ph} />
+            <Txt x={200 + p * 170} y={36 + i * 22} size={9} mono>{Math.round(p * 100)}%</Txt>
           </g>
         );
       })}
@@ -419,13 +419,13 @@ export function Calib({ t }: P) {
         const x = 16 + i * 25;
         return (
           <g key={i}>
-            <Rect x={x} y={84 - w * 40} w={16} h={w * 40} fill={important ? C.attn : C.mid} op={0.85} />
-            {important && <Txt x={x + 8} y={84 - w * 40 - 4} anchor="middle" size={9} fill={C.attn}>★</Txt>}
-            <Rect x={x} y={96} w={16} h={err * 32 * ph} fill={important ? C.bad : C.dim} op={0.9} />
+            <Rect x={x} y={91 - w * 40} w={16} h={w * 40} fill={important ? C.attn : C.mid} op={0.85} />
+            {important && <Txt x={x + 8} y={91 - w * 40 - 4} anchor="middle" size={9} fill={C.attn}>★</Txt>}
+            <Rect x={x} y={103} w={16} h={err * 32 * ph} fill={important ? C.bad : C.dim} op={0.9} />
           </g>
         );
       })}
-      <Line x1={12} y1={90} x2={312} y2={90} />
+      <Line x1={12} y1={97} x2={312} y2={97} />
       <Txt x={10} y={140} size={9}>{L('아래 막대: 양자화로 생긴 오차', 'Lower bars: quantization error')}</Txt>
       <Txt x={10} y={156} size={9} fill={C.dim}>{L('AWQ·GPTQ는 예시 입력을 흘려 보고, 중요한 곳의 오차부터 줄입니다', 'AWQ·GPTQ run sample inputs; key weights get less error')}</Txt>
     </Svg>
@@ -691,8 +691,8 @@ export function Offload({ t }: P) {
   // 한 세션의 캐시가 GPU → CPU → SSD 로 내려갔다가 다시 올라온다
   const level = ph < 0.2 ? 0 : ph < 0.4 ? 1 : ph < 0.6 ? 2 : ph < 0.8 ? 1 : 0;
   const tiers = [
-    { name: L('GPU 메모리', 'GPU HBM'), note: L('빠름 · 좁음', 'fast · small'), w: 120, c: C.attn },
-    { name: L('CPU 메모리', 'CPU RAM'), note: L('보통', 'medium'), w: 200, c: C.ff },
+    { name: L('GPU 메모리', 'GPU HBM'), note: L('빠름 · 좁음', 'fast · small'), w: 190, c: C.attn },
+    { name: L('CPU 메모리', 'CPU RAM'), note: L('보통', 'medium'), w: 235, c: C.ff },
     { name: 'SSD', note: L('느림 · 넓음', 'slow · large'), w: 290, c: C.proj },
   ];
   return (
@@ -702,10 +702,10 @@ export function Offload({ t }: P) {
           <Rect x={14} y={14 + i * 38} w={tr.w} h={30} stroke={tr.c} r={6} />
           <Txt x={22} y={33 + i * 38} size={9} fill={tr.c} bold>{tr.name}</Txt>
           <Txt x={14 + tr.w - 8} y={33 + i * 38} anchor="end" size={8} fill={C.dim}>{tr.note}</Txt>
-          {i === 0 && [0, 1].map((k) => <rect key={k} x={84 + k * 20} y={21} width={16} height={16} rx={3} fill={TOK[k + 1]} opacity={0.8} />)}
+          {i === 0 && [0, 1].map((k) => <rect key={k} x={88 + k * 20} y={21} width={16} height={16} rx={3} fill={TOK[k + 1]} opacity={0.8} />)}
         </g>
       ))}
-      <rect x={level === 0 ? 64 : 110 + level * 30} y={21 + level * 38} width={16} height={16} rx={3} fill={C.lamp} />
+      <rect x={level === 0 ? 128 : 120 + level * 40} y={21 + level * 38} width={16} height={16} rx={3} fill={C.lamp} />
       <Txt x={14} y={142} size={9}>
         {ph < 0.2 ? L('대화 중: GPU에 둠', 'In conversation: keep on GPU') : ph < 0.6 ? L('한동안 조용함: 아래 단계로 내림', 'Idle for a while: move down a tier') : L('대화가 이어짐: 다시 올림', 'Conversation resumes: move back up')}
       </Txt>
@@ -763,8 +763,8 @@ export function IslOsl({ t }: P) {
             <Txt x={62} y={y} size={9}>{r.note}</Txt>
             <Rect x={10} y={y + 8} w={a} h={20} fill={C.attn} op={0.85} />
             <Rect x={12 + a} y={y + 8} w={b} h={20} fill={C.out} op={0.85} />
-            <Txt x={14} y={y + 22} size={9} fill="#0b1020" bold mono>ISL {r.isl.toLocaleString('en-US')}</Txt>
-            <Txt x={16 + a} y={y + 22} size={9} fill="#0b1020" bold mono>OSL</Txt>
+            <Txt x={10} y={y + 41} size={9} fill={C.attn} bold mono>ISL {r.isl.toLocaleString('en-US')}</Txt>
+            <Txt x={84} y={y + 41} size={9} fill={C.out} bold mono>OSL {r.osl.toLocaleString('en-US')}</Txt>
           </g>
         );
       })}
