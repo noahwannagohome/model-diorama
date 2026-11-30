@@ -1,4 +1,6 @@
-# 모델 아틀라스 · Model Atlas
+# 모델 디오라마 · Model Diorama
+
+[모델 디오라마 열기 · Open Model Diorama](https://modeldiorama.vercel.app/) · [English version](https://modeldiorama.vercel.app/en/)
 
 **한국어** · [English](#english)
 
@@ -13,9 +15,9 @@
 
 <a id="english"></a>
 
-**English** · [한국어](#모델-아틀라스--model-atlas)
+**English** · [한국어](#모델-디오라마--model-diorama)
 
-Model Atlas is a web app for exploring neural network architectures in 3D and 2D, with animated illustrations of the techniques used to run them.
+Model Diorama is a web app for exploring neural network architectures in 3D and 2D, with animated illustrations of the techniques used to run them.
 It is fully static, with no server (Vite + React + TypeScript + three.js).
 
 - **Models tab**: pick a model to see its layers laid out as slabs. Zoom in to open up a block, and play back an example input flowing through the layers to an output.
@@ -42,11 +44,11 @@ npm run typecheck
 npm run build
 ```
 
-빌드 시 `scripts/build-search-pages.mjs`가 기본 모델별 HTML, 세부 기술 페이지, 사이트맵을 한국어(사이트 맨 위)와 영어(`en/`)로 각각 생성합니다.
-`main` 브랜치에 올리면 `.github/workflows/pages.yml`이 빌드해서 GitHub Pages에 배포합니다.
+빌드 시 `scripts/build-search-pages.mjs`가 기본 모델별 HTML, 세부 기술 페이지를 한국어(사이트 맨 위)와 영어(`en/`)로 각각 만들고, 사이트맵과 robots.txt를 생성합니다.
+`main` 브랜치에 올리면 Vercel이 자동으로 빌드해 운영 사이트에 배포합니다.
 
-On build, `scripts/build-search-pages.mjs` generates a static page for each built-in model, the techniques page and a sitemap, in Korean (site root) and English (`en/`).
-Pushing to `main` builds and deploys to GitHub Pages via `.github/workflows/pages.yml`.
+On build, `scripts/build-search-pages.mjs` generates a static page for each built-in model and the techniques page in Korean (site root) and English (`en/`), plus a sitemap and robots.txt.
+Pushing to `main` makes Vercel build and deploy the production site automatically.
 
 ## 언어 · Languages
 
@@ -133,7 +135,7 @@ scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들
 
 **2D 보기.** 카메라를 따로 두지 않고, 화각을 아주 좁혀 정면에서 멀리 보는 방식입니다(`setFlat`). 그래서 나머지 코드는 3D와 같습니다.
 
-**주소.** GitHub Pages에서 기본 모델은 `models/모델id/`, 세부 기술은 `tech/`에 있고, 영어 페이지는 같은 구조로 `en/` 아래에 있습니다. 기존 `#모델id`·`#tech` 링크도 열립니다. 직접 추가한 모델과 단독 Artifact는 해시 주소를 씁니다.
+**주소.** 운영 사이트에서 기본 모델은 `models/모델id/`, 세부 기술은 `tech/`에 있고, 영어 페이지는 같은 구조로 `en/` 아래에 있습니다. 기존 `#모델id`·`#tech` 링크도 열립니다. 직접 추가한 모델과 단독 Artifact는 해시 주소를 씁니다.
 
 ## 스펙 양식
 
@@ -228,7 +230,7 @@ scripts/make-artifact.mjs   claude.ai Artifact 게시용 조각 페이지 만들
 - **캔버스 재사용 금지.** `MiniGallery`와 `ModelView`는 정리할 때 3D 컨텍스트를 버립니다. 같은 `<canvas>`로 다시 만들면 아무것도 그려지지 않습니다. 그래서 탭을 오갈 때는 캔버스를 새로 만들고, 갤러리의 묶음 필터처럼 캔버스가 그대로일 때는 `MiniGallery`를 다시 만들지 않고 `setItems`로 목록만 바꿉니다(`Gallery.tsx`).
 - **시간은 0 이상으로.** `useClock`의 첫 프레임 시간이 음수가 될 수 있어 0으로 막아 둡니다. 그림에서 `배열[floor(t) % n]` 같은 식이 깨지지 않게 하기 위해서입니다.
 - **글꼴이 늦게 오면** 판 앞면 글씨를 다시 그립니다(`ModelView` 생성자의 `document.fonts.load`).
-- **Artifact 게시용 페이지**는 `<head>` 없이 조각으로 만들어야 해서 `scripts/make-artifact.mjs`가 따로 있습니다. GitHub Pages는 `dist/`를 그대로 씁니다.
+- **Artifact 게시용 페이지**는 `<head>` 없이 조각으로 만들어야 해서 `scripts/make-artifact.mjs`가 따로 있습니다. Vercel은 `dist/`를 그대로 씁니다.
 
 ## 아직 없는 것
 
