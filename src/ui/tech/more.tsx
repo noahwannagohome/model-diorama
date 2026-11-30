@@ -691,8 +691,8 @@ export function Offload({ t }: P) {
   // 한 세션의 캐시가 GPU → CPU → SSD 로 내려갔다가 다시 올라온다
   const level = ph < 0.2 ? 0 : ph < 0.4 ? 1 : ph < 0.6 ? 2 : ph < 0.8 ? 1 : 0;
   const tiers = [
-    { name: L('GPU 메모리', 'GPU memory'), note: L('빠름 · 좁음', 'fast · small'), w: 120, c: C.attn },
-    { name: L('CPU 메모리', 'CPU memory'), note: L('보통', 'medium'), w: 200, c: C.ff },
+    { name: L('GPU 메모리', 'GPU HBM'), note: L('빠름 · 좁음', 'fast · small'), w: 120, c: C.attn },
+    { name: L('CPU 메모리', 'CPU RAM'), note: L('보통', 'medium'), w: 200, c: C.ff },
     { name: 'SSD', note: L('느림 · 넓음', 'slow · large'), w: 290, c: C.proj },
   ];
   return (
