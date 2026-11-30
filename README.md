@@ -1,6 +1,6 @@
-# 모델 아틀라스
+# 모델 디오라마
 
-[모델 아틀라스 열기](https://noah-model-atlas.vercel.app/)
+[모델 디오라마 열기](https://modeldiorama.vercel.app/)
 
 신경망 모델의 구조를 3D·2D로 살펴보고, 모델을 돌리는 데 쓰이는 기술 용어를 그림으로 정리한 웹앱입니다.
 서버 없이 정적 파일로만 동작합니다 (Vite + React + TypeScript + three.js).
