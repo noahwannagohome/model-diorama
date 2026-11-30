@@ -5,16 +5,16 @@ import { Gallery } from './Gallery';
 import { Viewer } from './Viewer';
 import { ImportDialog } from './ImportDialog';
 
-const readHash = () => decodeURIComponent(location.hash.replace(/^#/, ''));
+import { readRoute, routeHref } from './routes';
 
 export function App() {
   const builtins = useMemo(loadBuiltins, []);
   const [mine, setMine] = useState<Entry[]>(loadMine);
-  const [route, setRoute] = useState(readHash);
+  const [route, setRoute] = useState(readRoute);
   const [importing, setImporting] = useState(false);
 
   useEffect(() => {
-    const on = () => setRoute(readHash());
+    const on = () => setRoute(readRoute());
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
@@ -43,7 +43,7 @@ export function App() {
   return (
     <>
       {current ? (
-        <Viewer key={current.id} model={current} onBack={() => (location.hash = '')} />
+        <Viewer key={current.id} model={current} onBack={() => location.assign(routeHref())} />
       ) : (
         <Gallery tab={route === 'tech' ? 'tech' : 'models'} entries={entries} onImport={() => setImporting(true)} onRemove={removeModel} />
       )}

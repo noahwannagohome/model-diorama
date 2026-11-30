@@ -1,3 +1,4 @@
+import { routeHref } from './routes';
 import { useEffect, useRef, useState } from 'react';
 import type { Entry } from '../spec/load';
 import { MiniGallery } from '../three/Mini';
@@ -87,10 +88,10 @@ export function Gallery({ tab, entries, onImport, onRemove }: Props) {
         </header>
 
         <nav className="tabs" aria-label="보기 선택">
-          <a href="#" className={tab === 'models' ? 'is-on' : ''} aria-current={tab === 'models' ? 'page' : undefined}>
+          <a href={routeHref()} className={tab === 'models' ? 'is-on' : ''} aria-current={tab === 'models' ? 'page' : undefined}>
             모델 구조 <span>{all.length}</span>
           </a>
-          <a href="#tech" className={tab === 'tech' ? 'is-on' : ''} aria-current={tab === 'tech' ? 'page' : undefined}>
+          <a href={routeHref('tech')} className={tab === 'tech' ? 'is-on' : ''} aria-current={tab === 'tech' ? 'page' : undefined}>
             세부 기술 <span>{TECH_COUNT}</span>
           </a>
         </nav>
@@ -122,7 +123,7 @@ export function Gallery({ tab, entries, onImport, onRemove }: Props) {
             const m = e.model!;
             return (
               <li key={e.id} className="card">
-                <a href={`#${m.id}`} className="card-link" aria-label={`${m.name} 열기`}>
+                <a href={routeHref(m.id, e.mine)} className="card-link" aria-label={`${m.name} 열기`}>
                   <div
                     className="card-stage"
                     ref={(el) => {
