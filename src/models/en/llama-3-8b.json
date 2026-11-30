@@ -1,0 +1,78 @@
+{
+  "family": "Decoder transformer",
+  "group": "LLM",
+  "summary": "A model that illustrates the standard setup of today's open language models well. Its skeleton is the same as GPT-2, but normalization became RMSNorm, position became RoPE, the feed-forward became SwiGLU, and attention became GQA, which shares K·V heads.",
+  "graph": [
+    {
+      "id": "tokenizer",
+      "label": "BPE tokenizer"
+    },
+    {
+      "id": "embed",
+      "label": "Token embedding",
+      "desc": "Turns the token ID into a 4,096-dimensional vector. Position information is not added here; it is injected inside attention with RoPE."
+    },
+    {
+      "id": "layers",
+      "label": "Decoder layer",
+      "unit": "layer",
+      "desc": "The order is normalize → attention → add, then normalize → feed-forward → add.",
+      "body": [
+        {
+          "id": "res1",
+          "body": [
+            {
+              "id": "attn",
+              "label": "Self-attention (GQA · RoPE)",
+              "desc": "There are 32 query heads but only 8 K·V heads; every 4 query heads share one K·V. Position is injected with RoPE, which rotates Q and K by an amount based on position."
+            }
+          ]
+        },
+        {
+          "id": "res2",
+          "body": [
+            {
+              "id": "ffn",
+              "label": "Feed-forward (SwiGLU)",
+              "detail": [
+                {
+                  "id": "up",
+                  "label": "Expand and gate",
+                  "desc": "There are two 4,096 → 14,336 matrices. One produces values, and the other produces how much of those values to let through (the gate)."
+                },
+                {
+                  "id": "act",
+                  "label": "SiLU gate",
+                  "desc": "Applies SiLU to the gate side, then multiplies by the values."
+                },
+                {
+                  "id": "down",
+                  "label": "Down projection",
+                  "desc": "Brings 14,336 back to 4,096."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "normf",
+      "label": "Final RMSNorm"
+    },
+    {
+      "id": "unembed",
+      "label": "Output projection",
+      "desc": "A separate matrix that does not share weights with the embedding."
+    }
+  ],
+  "examples": [
+    {
+      "id": "sky",
+      "title": "Answering a question",
+      "notes": {
+        "layers": "Over the 32 layers, the meaning of the whole question gathers in the vector of the last token '?'."
+      }
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "family": "Convolutional neural network",
+  "params": "~60K",
+  "summary": "The prototype of convolutional neural networks: convolutions and downsampling stacked alternately, with fully connected layers at the end. It was used to read handwritten digits on checks.",
+  "graph": [
+    {
+      "id": "c1",
+      "label": "C1 · 5×5 convolution"
+    },
+    {
+      "id": "s2",
+      "label": "S2 · Downsampling",
+      "desc": "Multiplies the average of each 2×2 cell by a learned coefficient. Unlike modern pooling, it has a few weights."
+    },
+    {
+      "id": "c3",
+      "label": "C3 · 5×5 convolution",
+      "desc": "Instead of using all 6 maps from the previous layer, it used a connection table that links only a selected subset of them."
+    },
+    {
+      "id": "s4",
+      "label": "S4 · Downsampling"
+    },
+    {
+      "id": "c5",
+      "label": "C5 · 5×5 convolution",
+      "desc": "Sweeping a 5×5 input with 5×5 filters yields 1×1, so it is effectively a fully connected layer."
+    },
+    {
+      "id": "f6",
+      "label": "F6 · Fully connected layer"
+    },
+    {
+      "id": "out",
+      "label": "Output layer",
+      "desc": "The original paper used RBF units here. Modern implementations usually replace them with a fully connected layer and softmax."
+    }
+  ],
+  "examples": [
+    {
+      "id": "digit",
+      "title": "Classifying a handwritten digit",
+      "input": {
+        "text": "Handwritten digit '4' (32×32)",
+        "units": [
+          "1 image"
+        ]
+      },
+      "notes": {
+        "c1": "6 filters of 5×5 sweep the image to make 6 feature maps.",
+        "c5": "Here the position information disappears, leaving only 120 numbers."
+      }
+    }
+  ]
+}

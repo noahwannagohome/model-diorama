@@ -4,6 +4,8 @@ import { OPS, SYSTEMS, attrsOf, formatParams, systemOf, typeDef } from '../spec/
 import { containerAncestors, hasType, totalParams, walk, type TNode } from '../layout/layout';
 import { ModelView } from '../three/ModelView';
 import { Flow, PICK_COLOR, SHOWN_DIMS, UNIT_COLORS, valueColor, type FlowState, type FlowValue } from '../three/Flow';
+import { L } from '../i18n';
+import { LangSwitch } from './LangSwitch';
 
 function useNarrow() {
   const [narrow, setNarrow] = useState(() => matchMedia('(max-width: 760px)').matches);
@@ -80,32 +82,32 @@ export function Viewer({ model, onBack }: Props) {
   const crumbs = focus ? [...containerAncestors(focus), focus] : [];
 
   const info = (
-    <aside className={`panel panel-left${narrow && !showInfo ? ' is-hidden' : ''}`} aria-label="모델 정보">
-      <p className="eyebrow">{model.family ?? '모델'}</p>
+    <aside className={`panel panel-left${narrow && !showInfo ? ' is-hidden' : ''}`} aria-label={L('모델 정보', 'Model info')}>
+      <p className="eyebrow">{model.family ?? L('모델', 'Model')}</p>
       <h1 className="model-name">{model.name}</h1>
       <dl className="facts">
         {model.params && (
           <div>
-            <dt>파라미터</dt>
+            <dt>{L('파라미터', 'Parameters')}</dt>
             <dd>{model.params}</dd>
           </div>
         )}
         {model.year && (
           <div>
-            <dt>발표</dt>
+            <dt>{L('발표', 'Released')}</dt>
             <dd>{model.year}</dd>
           </div>
         )}
         {model.org && (
           <div>
-            <dt>만든 곳</dt>
+            <dt>{L('만든 곳', 'By')}</dt>
             <dd>{model.org}</dd>
           </div>
         )}
       </dl>
       {model.summary && <p className="summary">{model.summary}</p>}
-      <h2 className="panel-h">계통</h2>
-      <p className="panel-hint">하나를 고르면 그 계통만 남기고 나머지는 흐리게 합니다.</p>
+      <h2 className="panel-h">{L('계통', 'Systems')}</h2>
+      <p className="panel-hint">{L('하나를 고르면 그 계통만 남기고 나머지는 흐리게 합니다.', 'Pick one to highlight that system and dim the rest.')}</p>
       <ul className="systems">
         {systems.map((s) => (
           <li key={s.key}>
@@ -122,7 +124,7 @@ export function Viewer({ model, onBack }: Props) {
         ))}
       </ul>
       <button type="button" className="btn btn-quiet btn-wide" onClick={() => setShowSpec(true)}>
-        이 모델의 스펙 보기
+        {L('이 모델의 스펙 보기', 'View this model’s spec')}
       </button>
     </aside>
   );
@@ -146,9 +148,9 @@ export function Viewer({ model, onBack }: Props) {
 
       <header className="topbar">
         <button type="button" className="btn btn-quiet" onClick={onBack}>
-          ← 갤러리
+          ← {L('갤러리', 'Gallery')}
         </button>
-        <nav className="crumbs" aria-label="현재 위치">
+        <nav className="crumbs" aria-label={L('현재 위치', 'Current location')}>
           <button type="button" className={crumbs.length ? '' : 'is-here'} onClick={() => view?.setFocus(null, true)}>
             {model.name}
           </button>
@@ -165,7 +167,7 @@ export function Viewer({ model, onBack }: Props) {
             </span>
           ))}
         </nav>
-        <div className="seg" role="group" aria-label="보기 방식">
+        <div className="seg" role="group" aria-label={L('보기 방식', 'View mode')}>
           <button type="button" className={flat ? '' : 'is-on'} aria-pressed={!flat} onClick={() => setFlat(false)}>
             3D
           </button>
@@ -173,9 +175,10 @@ export function Viewer({ model, onBack }: Props) {
             2D
           </button>
         </div>
+        {!narrow && <LangSwitch />}
         {narrow && (
           <button type="button" className="btn btn-quiet" aria-expanded={showInfo} onClick={() => setShowInfo(!showInfo)}>
-            {showInfo ? '정보 닫기' : '정보'}
+            {showInfo ? L('정보 닫기', 'Close info') : L('정보', 'Info')}
           </button>
         )}
       </header>
@@ -186,12 +189,22 @@ export function Viewer({ model, onBack }: Props) {
         <div className="panel-right-slot">
           {inspector || (
             <aside className="panel panel-hintcard">
-              <h2 className="panel-h">살펴보는 방법</h2>
+              <h2 className="panel-h">{L('살펴보는 방법', 'How to explore')}</h2>
               <ul>
-                <li>끌어서 돌리고, 휠이나 두 손가락으로 확대합니다. 2D에서는 끌면 옆으로 움직입니다.</li>
-                <li>판을 누르면 설명이 나옵니다.</li>
                 <li>
-                  이름 옆에 <b>+</b>가 있는 판은 두 번 누르거나 가까이 확대하면 안쪽이 열립니다.
+                  {L(
+                    '끌어서 돌리고, 휠이나 두 손가락으로 확대합니다. 2D에서는 끌면 옆으로 움직입니다.',
+                    'Drag to rotate; scroll or pinch to zoom. In 2D, dragging pans.',
+                  )}
+                </li>
+                <li>{L('판을 누르면 설명이 나옵니다.', 'Click a slab to see its description.')}</li>
+                <li>
+                  {L('이름 옆에 ', 'Slabs with a ')}
+                  <b>+</b>
+                  {L(
+                    '가 있는 판은 두 번 누르거나 가까이 확대하면 안쪽이 열립니다.',
+                    ' next to the name expand when you double-click them or zoom in close.',
+                  )}
                 </li>
               </ul>
             </aside>
@@ -206,7 +219,12 @@ export function Viewer({ model, onBack }: Props) {
 
       {failed && (
         <div className="fail">
-          <p>이 기기에서는 3D 화면(WebGL)을 열 수 없습니다. 다른 브라우저나 기기에서 다시 열어 주세요.</p>
+          <p>
+            {L(
+              '이 기기에서는 3D 화면(WebGL)을 열 수 없습니다. 다른 브라우저나 기기에서 다시 열어 주세요.',
+              'This device can’t open the 3D view (WebGL). Please try another browser or device.',
+            )}
+          </p>
         </div>
       )}
       {showSpec && <SpecDialog model={model} onClose={() => setShowSpec(false)} />}
@@ -233,13 +251,13 @@ function Inspector(props: {
   const params = rawParams && rawParams.value === 0 && rawParams.partial ? null : rawParams;
   const attrs = attrsOf(node.spec);
   return (
-    <aside className="panel panel-inspector" aria-label="선택한 부분">
+    <aside className="panel panel-inspector" aria-label={L('선택한 부분', 'Selected part')}>
       <div className="insp-head">
         <span className="chip">
           <i style={{ background: sys.color }} />
           {def.label}
         </span>
-        <button type="button" className="icon-btn" onClick={props.onDismiss} aria-label="선택 해제">
+        <button type="button" className="icon-btn" onClick={props.onDismiss} aria-label={L('선택 해제', 'Deselect')}>
           ✕
         </button>
       </div>
@@ -256,9 +274,11 @@ function Inspector(props: {
           ))}
           {params && (
             <div>
-              <dt>파라미터</dt>
+              <dt>{L('파라미터', 'Parameters')}</dt>
               <dd>
-                {params.value === 0 ? '없음' : `${params.partial ? '약 ' : ''}${formatParams(params.value)}`}
+                {params.value === 0
+                  ? L('없음', 'None')
+                  : `${params.partial ? L('약 ', '~') : ''}${formatParams(params.value)}`}
               </dd>
             </div>
           )}
@@ -267,11 +287,11 @@ function Inspector(props: {
       {node.kind === 'container' &&
         (props.focused ? (
           <button type="button" className="btn btn-wide" onClick={props.onCloseNode}>
-            접기
+            {L('접기', 'Collapse')}
           </button>
         ) : (
           <button type="button" className="btn btn-primary btn-wide" onClick={props.onOpen}>
-            안쪽 펼쳐 보기
+            {L('안쪽 펼쳐 보기', 'Expand inside')}
           </button>
         ))}
     </aside>
@@ -286,13 +306,23 @@ function stageCaption(stage: TNode, ex: ExampleSpec): string {
   if (note) return note;
   if (stage.type === 'block' || stage.type === 'group') {
     if (hasType(stage, 'attention') && hasType(stage, 'mlp'))
-      return '어텐션으로 서로를 참고해 문맥을 섞은 뒤, MLP로 각 표현을 가공합니다.';
-    if (hasType(stage, 'conv')) return '합성곱으로 패턴을 뽑아내고, 건너온 원래 값과 더합니다.';
+      return L(
+        '어텐션으로 서로를 참고해 문맥을 섞은 뒤, MLP로 각 표현을 가공합니다.',
+        'Attention mixes in context from other tokens, then the MLP transforms each representation.',
+      );
+    if (hasType(stage, 'conv'))
+      return L(
+        '합성곱으로 패턴을 뽑아내고, 건너온 원래 값과 더합니다.',
+        'Convolutions extract patterns, then the result is added to the skipped-over input.',
+      );
   }
   return typeDef(stage.type).flow;
 }
 
 const showToken = (t: string) => t.replace(/^ /, '·');
+
+/** 생성 예시에서 몇 번째 통과인지 (0부터) */
+const passLabel = (pass: number) => L(`${pass + 1}번째 통과 · `, `Pass ${pass + 1} · `);
 
 /** 이 단계에서 값에 일어나는 계산 */
 function stageFormula(stage: TNode): string {
@@ -338,15 +368,17 @@ function ValueView(props: { value: FlowValue; sizes: { dim?: number; vocab?: num
   if (value.kind === 'text')
     return (
       <>
-        <p className="flow-label">지금 값 · 글자</p>
+        <p className="flow-label">{L('지금 값 · 글자', 'Current value · text')}</p>
         <p className="val-text">“{value.text}”</p>
-        <p className="val-note">아직 모델이 다룰 수 없는 글자 그대로입니다.</p>
+        <p className="val-note">{L('아직 모델이 다룰 수 없는 글자 그대로입니다.', 'Raw text the model can’t work with yet.')}</p>
       </>
     );
   if (value.kind === 'ids')
     return (
       <>
-        <p className="flow-label">지금 값 · 토큰 번호 [{value.ids.length}]</p>
+        <p className="flow-label">
+          {L('지금 값 · 토큰 번호', 'Current value · token IDs')} [{value.ids.length}]
+        </p>
         <div className="val-ids">
           {value.ids.map((id, i) => (
             <span key={i}>
@@ -356,8 +388,11 @@ function ValueView(props: { value: FlowValue; sizes: { dim?: number; vocab?: num
           ))}
         </div>
         <p className="val-note">
-          어휘 사전{sizes.vocab ? `(${fmt(sizes.vocab)}개)` : ''}에서 각 조각이 몇 번째인지입니다.
-          {value.made ? ' 여기 번호는 화면용으로 만든 예시입니다.' : ''}
+          {L(
+            `어휘 사전${sizes.vocab ? `(${fmt(sizes.vocab)}개)` : ''}에서 각 조각이 몇 번째인지입니다.`,
+            `Each piece’s index in the vocabulary${sizes.vocab ? ` (${fmt(sizes.vocab)} entries)` : ''}.`,
+          )}
+          {value.made ? L(' 여기 번호는 화면용으로 만든 예시입니다.', ' These IDs are illustrative, made up for display.') : ''}
         </p>
       </>
     );
@@ -365,7 +400,8 @@ function ValueView(props: { value: FlowValue; sizes: { dim?: number; vocab?: num
     return (
       <>
         <p className="flow-label">
-          지금 값 · 벡터 {sizes.dim ? `[${value.count} × ${fmt(sizes.dim)}]` : `[${value.count}줄]`}
+          {L('지금 값 · 벡터', 'Current value · vectors')}{' '}
+          {sizes.dim ? `[${value.count} × ${fmt(sizes.dim)}]` : L(`[${value.count}줄]`, `[${value.count} rows]`)}
         </p>
         <div className="val-vec">
           {value.values.map((v, i) => (
@@ -377,14 +413,19 @@ function ValueView(props: { value: FlowValue; sizes: { dim?: number; vocab?: num
           <em>…</em>
         </div>
         <p className="val-note">
-          ‘{showToken(value.token)}’ 줄의 {sizes.dim ? `${fmt(sizes.dim)}개 숫자 중 ` : ''}앞 {SHOWN_DIMS}개 (화면용 예시 값)
+          {L(
+            `‘${showToken(value.token)}’ 줄의 ${sizes.dim ? `${fmt(sizes.dim)}개 숫자 중 ` : ''}앞 ${SHOWN_DIMS}개 (화면용 예시 값)`,
+            `First ${SHOWN_DIMS}${sizes.dim ? ` of ${fmt(sizes.dim)}` : ''} numbers in the ‘${showToken(value.token)}’ row (illustrative values)`,
+          )}
         </p>
       </>
     );
   if (value.kind === 'logits')
     return (
       <>
-        <p className="flow-label">지금 값 · 점수 {sizes.vocab ? `[${fmt(sizes.vocab)}]` : ''}</p>
+        <p className="flow-label">
+          {L('지금 값 · 점수', 'Current value · logits')} {sizes.vocab ? `[${fmt(sizes.vocab)}]` : ''}
+        </p>
         <ul className="cands">
           {value.rows.map(([label, z]) => (
             <li key={label}>
@@ -396,20 +437,33 @@ function ValueView(props: { value: FlowValue; sizes: { dim?: number; vocab?: num
             </li>
           ))}
         </ul>
-        <p className="val-note">어휘마다 점수가 하나씩 나옵니다. 높은 것 몇 개만 표시 (예시 값)</p>
+        <p className="val-note">
+          {L(
+            '어휘마다 점수가 하나씩 나옵니다. 높은 것 몇 개만 표시 (예시 값)',
+            'One score per vocabulary entry. Only the top few are shown (example values).',
+          )}
+        </p>
       </>
     );
   return null;
 }
 
 const REVEAL_TEXT = {
-  generate: '마지막 토큰 자리의 확률에서 다음 토큰 하나를 고릅니다. 고른 토큰은 입력 뒤에 붙습니다.',
-  classify: '확률이 가장 높은 분류가 답이 됩니다.',
-  fill: '가려진 자리의 확률에서 가장 그럴듯한 단어를 고릅니다.',
-  reconstruct: '잠재 벡터에서 원래 입력과 닮은 것을 다시 만들어 냅니다.',
+  generate: L(
+    '마지막 토큰 자리의 확률에서 다음 토큰 하나를 고릅니다. 고른 토큰은 입력 뒤에 붙습니다.',
+    'The next token is picked from the probabilities at the last position, then appended to the input.',
+  ),
+  classify: L('확률이 가장 높은 분류가 답이 됩니다.', 'The class with the highest probability is the answer.'),
+  fill: L('가려진 자리의 확률에서 가장 그럴듯한 단어를 고릅니다.', 'The most likely word is picked from the probabilities at the masked position.'),
+  reconstruct: L('잠재 벡터에서 원래 입력과 닮은 것을 다시 만들어 냅니다.', 'Something resembling the original input is rebuilt from the latent vector.'),
 } as const;
 
-const OUTPUT_TITLE = { generate: '다음 토큰 후보', classify: '분류 결과', fill: '빈칸 후보', reconstruct: '복원 결과' } as const;
+const OUTPUT_TITLE = {
+  generate: L('다음 토큰 후보', 'Next-token candidates'),
+  classify: L('분류 결과', 'Classification'),
+  fill: L('빈칸 후보', 'Fill-in candidates'),
+  reconstruct: L('복원 결과', 'Reconstruction'),
+} as const;
 
 function FlowBar({ view, model, layer }: { view: ModelView; model: ModelSpec; layer: HTMLElement }) {
   const examples = model.examples ?? [];
@@ -458,7 +512,12 @@ function FlowBar({ view, model, layer }: { view: ModelView; model: ModelSpec; la
   if (!ex) {
     return (
       <section className="panel flowbar flowbar-empty">
-        <p>이 모델에는 흐름 예시가 없습니다. 스펙의 examples에 예시를 넣으면 재생할 수 있습니다.</p>
+        <p>
+          {L(
+            '이 모델에는 흐름 예시가 없습니다. 스펙의 examples에 예시를 넣으면 재생할 수 있습니다.',
+            'This model has no flow example. Add one to the spec’s examples to enable playback.',
+          )}
+        </p>
       </section>
     );
   }
@@ -505,9 +564,9 @@ function FlowBar({ view, model, layer }: { view: ModelView; model: ModelSpec; la
   const formula = stage && state?.phase === 'travel' ? stageFormula(stage) : '';
 
   return (
-    <section className="panel flowbar" aria-label="입력이 지나가는 과정">
+    <section className="panel flowbar" aria-label={L('입력이 지나가는 과정', 'How the input flows through')}>
       <div className="flow-controls">
-        <button type="button" className="play" onClick={toggle} aria-label={playing ? '일시정지' : '재생'}>
+        <button type="button" className="play" onClick={toggle} aria-label={playing ? L('일시정지', 'Pause') : L('재생', 'Play')}>
           {playing ? '❚❚' : '▶'}
         </button>
         <input
@@ -518,7 +577,7 @@ function FlowBar({ view, model, layer }: { view: ModelView; model: ModelSpec; la
           min={0}
           max={1000}
           defaultValue={0}
-          aria-label="재생 위치"
+          aria-label={L('재생 위치', 'Playback position')}
           onChange={(e) => {
             const flow = flowRef.current;
             if (!flow) return;
@@ -530,10 +589,10 @@ function FlowBar({ view, model, layer }: { view: ModelView; model: ModelSpec; la
           {speed}×
         </button>
         <button type="button" className="btn btn-quiet btn-small" onClick={stop} disabled={state === null}>
-          끝내기
+          {L('끝내기', 'Stop')}
         </button>
         {examples.length > 1 && (
-          <select id="flow-example" value={idx} onChange={(e) => setIdx(Number(e.target.value))} aria-label="예시 고르기">
+          <select id="flow-example" value={idx} onChange={(e) => setIdx(Number(e.target.value))} aria-label={L('예시 고르기', 'Choose example')}>
             {examples.map((e, i) => (
               <option key={e.id} value={i}>
                 {e.title}
@@ -546,7 +605,7 @@ function FlowBar({ view, model, layer }: { view: ModelView; model: ModelSpec; la
       <div className="flow-body">
         <div className="flow-io">
           <p className="flow-label">
-            입력 <span className="tag">예시 · 실제 추론 아님</span>
+            {L('입력', 'Input')} <span className="tag">{L('예시 · 실제 추론 아님', 'Example · not real inference')}</span>
           </p>
           {ex.input.kind === 'image' && <p className="flow-text">{ex.input.text}</p>}
           <div className="tokens">
@@ -559,31 +618,45 @@ function FlowBar({ view, model, layer }: { view: ModelView; model: ModelSpec; la
           </div>
           <p className="flow-caption" aria-live="polite">
             {state === null ? (
-              <>▶ 를 누르면 예시 입력이 왼쪽에서 오른쪽으로 층을 지나가는 모습을 볼 수 있습니다.</>
+              <>
+                {L(
+                  '▶ 를 누르면 예시 입력이 왼쪽에서 오른쪽으로 층을 지나가는 모습을 볼 수 있습니다.',
+                  'Press ▶ to watch an example input pass through the layers from left to right.',
+                )}
+              </>
             ) : state.phase === 'done' ? (
               <>
-                <b>끝</b>
-                {isGen ? '고른 토큰을 입력 뒤에 붙이고 처음부터 다시 통과시키는 일을 반복해 문장을 만듭니다.' : '맨 끝에서 확률이 가장 높은 항목이 결과가 됩니다.'}
+                <b>{L('끝', 'Done')}</b>
+                {isGen
+                  ? L(
+                      '고른 토큰을 입력 뒤에 붙이고 처음부터 다시 통과시키는 일을 반복해 문장을 만듭니다.',
+                      'Text is generated by appending the picked token to the input and running it through again, over and over.',
+                    )
+                  : L('맨 끝에서 확률이 가장 높은 항목이 결과가 됩니다.', 'At the end, the item with the highest probability is the result.')}
               </>
             ) : state.phase === 'reveal' ? (
               <>
-                <b>{isGen && steps.length > 1 ? `${state.pass + 1}번째 통과 · ` : ''}결과 읽기</b>
+                <b>{isGen && steps.length > 1 ? passLabel(state.pass) : ''}{L('결과 읽기', 'Reading the output')}</b>
                 {REVEAL_TEXT[ex.output.kind]}
               </>
             ) : stage ? (
               <>
                 <b>
-                  {isGen && steps.length > 1 ? `${state.pass + 1}번째 통과 · ` : ''}
+                  {isGen && steps.length > 1 ? passLabel(state.pass) : ''}
                   {stage.label}
-                  {state.reading >= 0 ? ` · ${state.reading + 1}번째 토큰을 읽는 중` : ''}
+                  {state.reading >= 0
+                    ? L(` · ${state.reading + 1}번째 토큰을 읽는 중`, ` · reading token ${state.reading + 1}`)
+                    : ''}
                 </b>
                 {stageCaption(stage, ex)}
                 {formula && <code className="formula">{formula}</code>}
               </>
             ) : (
               <>
-                <b>입력</b>
-                {ex.input.kind === 'text' ? '문장이 왼쪽에서 들어갑니다.' : '이미지가 왼쪽에서 들어갑니다.'}
+                <b>{L('입력', 'Input')}</b>
+                {ex.input.kind === 'text'
+                  ? L('문장이 왼쪽에서 들어갑니다.', 'The sentence enters from the left.')
+                  : L('이미지가 왼쪽에서 들어갑니다.', 'The image enters from the left.')}
               </>
             )}
           </p>
@@ -594,7 +667,7 @@ function FlowBar({ view, model, layer }: { view: ModelView; model: ModelSpec; la
             <ValueView value={value} sizes={{ ...sizes, dim: here }} />
           ) : (
             <p className="flow-label">
-              {state ? '지금 값 · 확률 · ' : ''}
+              {state ? L('지금 값 · 확률 · ', 'Current value · probability · ') : ''}
               {OUTPUT_TITLE[ex.output.kind]}
             </p>
           )}
@@ -611,7 +684,7 @@ function FlowBar({ view, model, layer }: { view: ModelView; model: ModelSpec; la
               ))}
             </ul>
           ) : (
-            <p className="flow-wait">재생하면 여기에 그 순간의 값이 숫자로 나옵니다.</p>
+            <p className="flow-wait">{L('재생하면 여기에 그 순간의 값이 숫자로 나옵니다.', 'During playback, the values at each moment appear here as numbers.')}</p>
           )}
         </div>
       </div>
@@ -646,19 +719,24 @@ function SpecDialog({ model, onClose }: { model: ModelSpec; onClose: () => void 
     <div className="scrim" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="spec-title">
         <header>
-          <h2 id="spec-title">{model.name} 스펙</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="닫기">
+          <h2 id="spec-title">{L(`${model.name} 스펙`, `${model.name} spec`)}</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={L('닫기', 'Close')}>
             ✕
           </button>
         </header>
-        <p className="dialog-note">이 화면은 아래 JSON 하나로 그려집니다. 복사해서 고치면 새 모델을 만들 수 있습니다.</p>
+        <p className="dialog-note">
+          {L(
+            '이 화면은 아래 JSON 하나로 그려집니다. 복사해서 고치면 새 모델을 만들 수 있습니다.',
+            'This view is drawn from the single JSON below. Copy and edit it to make a new model.',
+          )}
+        </p>
         <pre ref={pre} className="spec-pre" tabIndex={0}>
           {text}
         </pre>
         <footer>
-          <span className="muted">{copied ? '복사했습니다' : ''}</span>
+          <span className="muted">{copied ? L('복사했습니다', 'Copied') : ''}</span>
           <button type="button" className="btn btn-primary" onClick={copy}>
-            복사
+            {L('복사', 'Copy')}
           </button>
         </footer>
       </div>

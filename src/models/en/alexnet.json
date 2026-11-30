@@ -1,0 +1,84 @@
+{
+  "family": "Convolutional neural network",
+  "org": "University of Toronto",
+  "params": "~61M",
+  "summary": "The model that won the 2012 ImageNet competition by a wide margin and kicked off the deep learning boom. By combining ReLU, dropout, and GPU training, it showed that deep convolutional neural networks actually work.",
+  "graph": [
+    {
+      "id": "conv1",
+      "label": "11×11 convolution"
+    },
+    {
+      "id": "pool1",
+      "label": "Max pooling"
+    },
+    {
+      "id": "conv2",
+      "label": "5×5 convolution",
+      "desc": "GPU memory was limited at the time, so the channels were split into two groups and computed separately on two GPUs."
+    },
+    {
+      "id": "pool2",
+      "label": "Max pooling"
+    },
+    {
+      "id": "pool5",
+      "label": "Max pooling"
+    },
+    {
+      "id": "fc6",
+      "label": "Fully connected layer",
+      "desc": "Flattens the 6×6×256 numbers into one row and turns them into 4,096. More than half of the model's parameters are in this layer."
+    },
+    {
+      "id": "fc7",
+      "label": "Fully connected layer"
+    },
+    {
+      "id": "fc8",
+      "label": "Output layer"
+    }
+  ],
+  "examples": [
+    {
+      "id": "leopard",
+      "title": "Classifying a leopard photo",
+      "input": {
+        "text": "Leopard photo (227×227)"
+      },
+      "output": {
+        "steps": [
+          {
+            "pick": "leopard",
+            "candidates": [
+              [
+                "leopard",
+                0.84
+              ],
+              [
+                "jaguar",
+                0.09
+              ],
+              [
+                "cheetah",
+                0.04
+              ],
+              [
+                "snow leopard",
+                0.02
+              ],
+              [
+                "Egyptian cat",
+                0.01
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "conv1": "96 large 11×11 filters sweep across the image with a stride of 4, sharply reducing the resolution in one step.",
+        "fc6": "Flattens the feature maps into one row and feeds them into the fully connected layer."
+      }
+    }
+  ]
+}
