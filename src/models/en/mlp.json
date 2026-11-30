@@ -1,0 +1,27 @@
+{
+  "name": "Multilayer Perceptron",
+  "family": "Fully Connected Network",
+  "group": "Foundations",
+  "org": "Textbook example",
+  "params": "~110K",
+  "summary": "The most basic neural network, in which every layer connects every input to every output. It came into wide use after the backpropagation learning method became known in 1986. This is not a model from a specific paper but a textbook-style setup for classifying handwritten digits (28×28).",
+  "graph": [
+    { "id": "flatten", "label": "Flatten", "desc": "Flattens the 28×28 image into a single row of 784 numbers." },
+    { "id": "fc1", "label": "Fully Connected Layer 1" },
+    { "id": "fc2", "label": "Fully Connected Layer 2" },
+    { "id": "fc3", "label": "Output Layer", "desc": "Produces a score for each of the ten digits 0 through 9." }
+  ],
+  "examples": [
+    {
+      "id": "digit",
+      "title": "Handwritten digit classification",
+      "input": {
+        "text": "Handwritten digit '7' (28×28)",
+        "units": ["784 pixels"]
+      },
+      "notes": {
+        "fc1": "Multiplies the 784 numbers by a weight matrix to reduce them to 128. The values of this matrix are set by training."
+      }
+    }
+  ]
+}

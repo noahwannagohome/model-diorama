@@ -1,0 +1,65 @@
+{
+  "name": "Seq2Seq + Attention",
+  "family": "RNN Encoder-Decoder",
+  "group": "RNN",
+  "org": "University of Montreal",
+  "summary": "The translation model in which attention was first proposed. The encoder reads the source sentence one token at a time and leaves a vector at each position; each time the decoder writes a word, it uses attention to choose which of those vectors to look at. Three years later, the Transformer dropped the recurrent cells and kept only this attention. The hidden size of 1,000, embedding size of 620 and 30K vocabulary are the original paper's setup.",
+  "graph": [
+    {
+      "id": "sd",
+      "branches": [
+        {
+          "id": "enc",
+          "label": "Encoder",
+          "body": [
+            { "id": "tok", "label": "Split into Words" },
+            { "id": "emb", "label": "Word Embedding" },
+            {
+              "id": "time",
+              "label": "Recurrence over Time",
+              "body": [
+                {
+                  "id": "gru",
+                  "label": "Bidirectional GRU",
+                  "desc": "There is one GRU that reads the sentence front to back and a separate one that reads it back to front; at each position their hidden states are concatenated."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "dec",
+          "label": "Decoder",
+          "body": [
+            { "id": "emb", "label": "Word Embedding" },
+            {
+              "id": "attn",
+              "label": "Attention (Additive)",
+              "desc": "Feeds the decoder's current state and each encoder position into a small neural network to get scores, then mixes the encoder vectors in those proportions. Source positions related to the word being written get high scores."
+            },
+            {
+              "id": "gru",
+              "desc": "Takes the word just written, the source information gathered by attention, and the previous hidden state, and produces a new hidden state. It is computed once for each word written."
+            },
+            { "id": "maxout", "label": "Maxout Layer" },
+            { "id": "out", "label": "Output Projection" }
+          ]
+        }
+      ]
+    }
+  ],
+  "links": [
+    { "label": "Vector at each source position → attention" }
+  ],
+  "examples": [
+    {
+      "id": "translate",
+      "title": "English → French translation",
+      "input": { "units": ["the", " cat", " sat", "<end>"] },
+      "streams": { "sd/dec": { "units": ["<start>"] } },
+      "notes": {
+        "sd": "In the upper row the encoder reads the source sentence one token at a time, and in the lower row the decoder writes the translation one word at a time. Each time the decoder writes a word, it uses attention to choose which source position to look at."
+      }
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "family": "Encoder-Decoder Transformer (Speech)",
+  "group": "Transformer",
+  "params": "~74M",
+  "summary": "A model that transcribes speech into text. The encoder reads 30 seconds' worth of sound (a spectrogram), and the decoder refers to it while writing the text one token at a time. The architecture is the same as the original Transformer; only the input has changed to sound.",
+  "graph": [
+    {
+      "id": "ed",
+      "branches": [
+        {
+          "id": "enc",
+          "label": "Audio Encoder",
+          "body": [
+            {
+              "id": "conv1",
+              "label": "Convolution 1",
+              "desc": "Turns the spectrogram with 80 frequency bands (3,000 frames) into 512 dimensions. It is a 1D convolution."
+            },
+            {
+              "id": "conv2",
+              "label": "Convolution 2",
+              "desc": "Steps two frames at a time, reducing the length from 3,000 to 1,500."
+            },
+            {
+              "id": "pos",
+              "label": "Positional Encoding",
+              "desc": "Adds values made from sine and cosine functions."
+            },
+            {
+              "id": "layers",
+              "label": "Encoder Layers",
+              "unit": "Encoder Layer",
+              "body": [
+                {
+                  "id": "res1",
+                  "body": [
+                    {
+                      "id": "attn",
+                      "label": "Self-Attention"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "nf",
+              "label": "Final LayerNorm"
+            }
+          ]
+        },
+        {
+          "id": "dec",
+          "label": "Text Decoder",
+          "body": [
+            {
+              "id": "emb",
+              "label": "Token Embedding"
+            },
+            {
+              "id": "pos",
+              "label": "Position Embedding"
+            },
+            {
+              "id": "layers",
+              "label": "Decoder Layers",
+              "unit": "Decoder Layer",
+              "body": [
+                {
+                  "id": "res1",
+                  "body": [
+                    {
+                      "id": "attn",
+                      "label": "Masked Self-Attention"
+                    }
+                  ]
+                },
+                {
+                  "id": "res2",
+                  "body": [
+                    {
+                      "id": "cross",
+                      "desc": "The channel through which the text-writing side chooses which part of the sound to listen to."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "nf",
+              "label": "Final LayerNorm"
+            },
+            {
+              "id": "linear",
+              "label": "Output Projection"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "links": [
+    {
+      "label": "Audio representation → cross-attention"
+    }
+  ],
+  "examples": [
+    {
+      "id": "hello",
+      "title": "Transcribing speech",
+      "input": {
+        "text": "Audio of someone saying \"Hello world\" (fit to the 30-second window)",
+        "units": [
+          "Audio chunk 1",
+          "Audio chunk 2",
+          "Audio chunk 3",
+          "Audio chunk 4",
+          "Audio chunk 5",
+          "Audio chunk 6"
+        ]
+      },
+      "streams": {
+        "ed/dec": {
+          "units": [
+            "<start>",
+            "<English>",
+            "<transcribe>"
+          ]
+        }
+      },
+      "output": {
+        "steps": [
+          {},
+          {},
+          {
+            "candidates": [
+              [
+                ".",
+                0.72
+              ],
+              [
+                "!",
+                0.19
+              ],
+              [
+                "<end>",
+                0.05
+              ]
+            ]
+          }
+        ]
+      },
+      "notes": {
+        "ed": "There are actually 1,500 audio chunks, but only 6 are drawn on screen. The decoder first decides what to do with special tokens such as '<English>' and '<transcribe>', then writes the text."
+      }
+    }
+  ]
+}

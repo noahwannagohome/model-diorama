@@ -1,0 +1,30 @@
+{
+  "family": "Decoder Transformer (MoE)",
+  "group": "LLM",
+  "params": "46.7B (~12.9B used per token)",
+  "summary": "A mixture-of-experts (MoE) model that has 8 feed-forward networks per layer and uses only 2 of them for each token. Its total size is 47B, but computing a single token uses only about 13B.",
+  "graph": [
+    { "id": "tokenizer", "label": "BPE Tokenizer" },
+    { "id": "embed", "label": "Token Embedding" },
+    {
+      "id": "layers",
+      "label": "Decoder Layers",
+      "unit": "Layer",
+      "body": [
+        { "id": "res1", "body": [ { "id": "attn", "label": "Self-Attention (GQA · RoPE)" } ] },
+        { "id": "res2", "body": [ { "id": "moe", "desc": "There are 8 SwiGLU feed-forward networks; for each token the router picks the 2 with the highest scores and combines only their outputs." } ] }
+      ]
+    },
+    { "id": "normf", "label": "Final RMSNorm" },
+    { "id": "unembed", "label": "Output Projection" }
+  ],
+  "examples": [
+    {
+      "id": "bonjour",
+      "title": "Continuing French text",
+      "notes": {
+        "layers": "In every layer, the router picks 2 of the 8 experts for each token. Different tokens pick different experts."
+      }
+    }
+  ]
+}
