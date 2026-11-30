@@ -1,4 +1,4 @@
-// Pages builds have a static entry point for each public view. Standalone artifacts use hashes.
+// Production builds have a static entry point for each public view. Standalone artifacts use hashes.
 const { atlasHome, atlasRoute } = document.documentElement.dataset;
 
 export const readRoute = () => decodeURIComponent(location.hash.slice(1)) || atlasRoute || '';
